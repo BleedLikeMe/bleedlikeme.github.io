@@ -1,0 +1,1923 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ashfield Speedway</title>
+<script src="casino/games/vf-bridge.js"></script>
+<style>
+:root{--bg:#0b111b;--panel:#141e2d;--panel2:#1b2840;--ink:#e8eef6;--mute:#8fa1b8;--line:#28384f;--accent:#f59e0b;--win:#4ade80;--lose:#f87171;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px;background:#0f1828;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:18px;letter-spacing:.5px}
+.brand span{color:var(--accent)}
+.brand small{font-weight:600;font-size:12px;color:var(--mute);letter-spacing:0;margin-left:6px}
+.hstats{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.hstats b{font-size:17px}
+.pos{color:var(--win)}.neg{color:var(--lose)}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:6px;padding:6px 10px}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+button.go{background:var(--accent);color:#1a1300;font-weight:800;border-color:var(--accent);padding:9px 14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:14px;padding:14px 16px;max-width:1500px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px}
+.panel[hidden]{display:none}
+h2,h3{margin:0 0 8px}h2{font-size:16px}h3{font-size:14px;color:var(--mute);text-transform:uppercase;letter-spacing:1px}
+canvas#cv{display:block;width:100%;aspect-ratio:1000/540;touch-action:manipulation;border-radius:10px;border:1px solid var(--line);background:#0b1220}
+.comm{margin:10px 0 14px;padding:10px 12px;background:#06090f;border:1px solid var(--line);border-radius:8px;font-family:ui-monospace,Menlo,Consolas,monospace;color:#ffd96a;min-height:42px}
+.hel{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-weight:800;font-size:11.5px;flex:0 0 auto;border:1px solid #0008;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18)}
+.hR{background:#d62828;color:#fff}.hB{background:#1d4ed8;color:#fff}.hW{background:#f4f4f4;color:#111}.hY{background:#facc15;color:#111}
+.cardhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.book{font-size:12px;color:var(--win)}
+.row{display:grid;grid-template-columns:24px minmax(0,1fr) 70px auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.dinfo b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dinfo small,.odds small{color:var(--mute);font-size:11.5px}
+.odds{text-align:right}.odds b{display:block;font-size:15px}
+.btns{display:flex;gap:4px}.btns button{padding:5px 8px;font-size:12.5px}
+.fav{color:var(--accent);font-size:10px;font-weight:700;margin-left:4px}
+.trtag{background:#7c2d12;color:#fed7aa;font-size:10px;font-weight:800;border-radius:4px;padding:1px 5px;margin-left:5px}
+.stakeRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 8px}
+.stakeRow input{width:80px;font:inherit;padding:5px 6px;border-radius:6px;border:1px solid var(--line);background:#0b111b;color:var(--ink)}
+.stakeRow button{padding:4px 8px;font-size:12px}
+.bet{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.bet .bx{flex:1;min-width:0}.bet small{color:var(--mute);display:block}
+.bet .x{padding:2px 7px}
+.tot{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-weight:700}
+.runrow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+select{font:inherit;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:5px 6px;border-top:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:600;font-size:12px}
+td.r,th.r{text-align:right}
+td.c,th.c{text-align:center}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:10px}
+.stat{background:var(--panel2);border-radius:8px;padding:8px}.stat small{color:var(--mute);display:block;font-size:11px}.stat b{font-size:16px}
+.note{color:var(--mute);font-size:12px;margin-top:8px}
+.empty{color:var(--mute);padding:8px 0}
+.strip{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;min-height:24px;align-items:center}
+.strip span.o{color:var(--mute);font-size:11px;margin-right:3px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;border-radius:0;padding:5px 10px;font-size:12.5px}
+.seg button.on{background:var(--accent);color:#1a1300;font-weight:700}
+.chk{display:flex;gap:6px;align-items:center;margin:8px 0;cursor:pointer;user-select:none}
+.fcgrid{display:grid;gap:5px;align-items:center;margin:6px 0}
+.fcgrid .lbl{color:var(--mute);font-size:12px;font-weight:700}
+.fcgrid .hd{display:flex;justify-content:center}
+.cell{height:36px;padding:0;font-weight:800;font-size:13px}
+.cell.on{background:var(--accent);color:#1a1300;border-color:var(--accent)}
+.fcinfo{padding:6px 0;font-size:13px}
+.fcinfo b{color:var(--accent)}
+.tag{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 4px;border-radius:4px;font-size:10.5px;font-weight:800;background:#5b3fd1;color:#fff;flex:0 0 auto}
+.tag.o{background:#0e7490}.tag.h{background:#9d174d}
+body.watching #slipPanel,body.watching #fcPanel,body.watching #hsPanel,body.watching #outPanel{opacity:.4;pointer-events:none}
+.hbtn{padding:2px 8px;font-size:12px}
+.dlink{color:inherit;text-decoration:none;border-bottom:1px dotted var(--mute);cursor:pointer}
+.dlink:hover{color:var(--accent);border-color:var(--accent)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:flex-start;justify-content:center;z-index:50;overflow-y:auto;padding:24px 12px}
+.modal[hidden]{display:none}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:820px;width:100%;padding:16px;position:relative}
+.sheet .close{position:absolute;top:10px;right:10px}
+.phead{display:flex;gap:16px;align-items:center;margin-bottom:12px;padding-right:40px}
+.phead h2{font-size:21px;margin:0 0 4px}
+.facts{color:var(--mute);font-size:13px;line-height:1.6}
+.oncard{background:#3a2a0c;border:1px solid #7a5512;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px}
+.tscroll{overflow-x:auto}
+.tscroll table{min-width:560px}
+.hsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+.hsgrid button{display:flex;flex-direction:column;align-items:center;padding:6px 4px}
+.hsgrid button b{font-size:15px}.hsgrid button small{color:var(--mute);font-size:11px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) 52px 62px auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.mrow .pc{color:var(--mute);font-size:12px;text-align:right}.mrow .od{text-align:right;font-weight:700}
+.mrow button{padding:4px 9px;font-size:12px}
+.ourow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.ourow button{padding:4px 7px;font-size:12px;min-width:96px}
+.div{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:13px}
+.big{font-size:26px;font-weight:800;margin:6px 0 4px}
+.big .v{color:var(--accent)}
+.compseg{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin:6px 0 10px}
+.compseg button{padding:8px 6px;text-align:left}
+.compseg button small{display:block;color:var(--mute);font-size:11px}
+.compseg button.on{border-color:var(--accent);background:#3a2a0c}
+.sc td{white-space:nowrap}
+.sc .rides{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px}
+.lgrow.us td{background:#3a2a0c}
+.trophy{display:inline-block;background:#3a2a0c;border:1px solid #7a5512;border-radius:6px;padding:3px 8px;margin:3px 4px 3px 0;font-size:12.5px}
+.av{width:72px;height:72px;flex:0 0 auto}
+@media (max-width:640px){.modal{padding:0}.sheet{border-radius:0;min-height:100%;border:0}}
+@media (max-width:980px){
+  main{display:flex;flex-direction:column;gap:0}
+  section,aside{display:contents}
+  .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}.o7{order:7}.o8{order:8}.o9{order:9}
+}
+@media (max-width:640px){
+  header{padding:8px 12px;gap:6px}.brand{font-size:15px}.hstats{gap:8px}.hstats b{font-size:15px}
+  .hstats button{padding:5px 8px}
+  main{padding:10px 10px}
+  .panel{padding:10px}
+  .row{grid-template-columns:24px minmax(0,1fr) 60px auto;gap:6px}
+  .btns{flex-direction:column}.btns button{padding:6px 10px}
+  .comm{font-size:12.5px;margin:8px 0 10px}
+  td,th{padding:5px 3px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">🏍️ ASHFIELD <span>SPEEDWAY</span><small>Home of the Glasgow Tigers</small></div>
+  <div class="hstats">
+    <div>Bank <b id="bank"></b></div>
+    <div>P/L <b id="pl"></b></div>
+    <button id="teamsBtn" title="Teams and riders">🏁 Teams</button>
+    <button id="leagueBtn" title="League table, cups and trophies">🏆 League</button>
+    <button id="snd" title="Sound on/off">🔊</button>
+    <button id="reset">Reset to £1,000</button>
+  </div>
+</header>
+<main>
+  <section>
+    <div class="o1">
+      <canvas id="cv"></canvas>
+      <div id="strip" class="strip"></div>
+      <div id="comm" class="comm">Welcome to Ashfield.</div>
+    </div>
+    <div id="results" class="panel o2" hidden></div>
+    <div id="scorePanel" class="panel o8" hidden>
+      <div class="cardhead"><h3 id="scTitle">Programme</h3></div>
+      <div id="scorecard"></div>
+    </div>
+    <div class="panel o9">
+      <h3>Your record</h3>
+      <div id="stats"></div>
+      <div id="spark"></div>
+      <div id="hist"></div>
+    </div>
+  </section>
+  <aside>
+    <div id="setup" class="panel o3" hidden></div>
+    <div id="heatPanel" class="panel o3" hidden>
+      <div class="cardhead"><h2 id="raceTitle"></h2><span id="book" class="book"></span></div>
+      <div class="stakeRow">Stake <span id="cur">£</span><input id="stake" type="number" min="1" step="1" value="10">
+        <button data-chip="5">5</button><button data-chip="10">10</button><button data-chip="25">25</button><button data-chip="50">50</button><button data-chip="100">100</button>
+      </div>
+      <div id="card"></div>
+      <div class="note">Fair book: each rider's price is his true chance of winning the heat, so the book adds up to exactly 100%, and the result is drawn from those same chances. Top 2 pays if he finishes 1st or 2nd, at its own fair price.</div>
+    </div>
+    <div id="slipPanel" class="panel o4" hidden>
+      <h3>Bet slip</h3>
+      <div id="slip"></div>
+    </div>
+    <div id="outPanel" class="panel o5" hidden>
+      <div class="cardhead"><h3>Outright markets</h3><span id="outSub" class="book"></span></div>
+      <div id="outTabs"></div>
+      <div id="out"></div>
+      <div class="note">Outright bets are struck at the price shown and settled when the meeting ends. Prices are worked out by simulating the rest of the meeting thousands of times with the same chances the heats are drawn from (tactical rides and heat 15 nominations included), and they move after every heat. Top scorer ties are settled by dead-heat rules (stake divided by the number tied).</div>
+    </div>
+    <div id="hsPanel" class="panel o6" hidden>
+      <h3>Heat score</h3>
+      <div id="hs"></div>
+      <div class="note">Bet on how this heat splits, 3-2-1-0 to the riders (a tactical ride counts double). Every split is priced at its exact chance.</div>
+    </div>
+    <div id="fcPanel" class="panel o7" hidden>
+      <div class="cardhead"><h3>Forecast / Tricast</h3>
+        <div class="seg"><button data-fct="fc">Forecast</button><button data-fct="tc">Tricast</button></div></div>
+      <label class="chk"><input type="checkbox" id="anyOrder"> Any order (reverse forecast / combination tricast)</label>
+      <div id="fcGrid"></div>
+      <div id="fcInfo" class="fcinfo"></div>
+      <div class="note">A forecast picks 1st and 2nd in the right order, a tricast 1st, 2nd and 3rd. Riders are named by helmet colour. Each line costs your stake and pays the exact fair odds of that finishing order.</div>
+    </div>
+  </aside>
+</main>
+<div id="modal" class="modal" hidden><div class="sheet"><button class="close" data-close>✕</button><div id="modalBody"></div></div></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+const CUR = window.VF ? '$' : '£';   // Velvet Felt casino chips are dollars
+const money = n => (n < -0.004 ? '-' : '') + CUR + Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+const lerp = (a, b, k) => a + (b - a) * k;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const ORD = ['1st', '2nd', '3rd', '4th'];
+const PTS = [3, 2, 1, 0];
+const HEL = ['R', 'B', 'W', 'Y'];
+const HELCOL = { R: { bg: '#d62828', fg: '#fff', name: 'Red' }, B: { bg: '#1d4ed8', fg: '#fff', name: 'Blue' }, W: { bg: '#f4f4f4', fg: '#111', name: 'White' }, Y: { bg: '#facc15', fg: '#111', name: 'Yellow' } };
+
+// ── TRACK GEOMETRY (logical units; riders go anticlockwise, four laps) ──
+const LW = 1000, LH = 540, CX = 500, CY = 250, A = 215, R = 125, TW = 70;
+const LAP = 4 * A + 2 * Math.PI * R, LAPS = 4, METRES = 302;
+const START_S = 2 * A * 0.56;                      // start/finish line on the home straight, in front of the stand
+const NOSE = 10;
+function pt(s, w) {
+  s = ((s % LAP) + LAP) % LAP; const r = R + w;
+  if (s < 2 * A) return [CX - A + s, CY + r];
+  s -= 2 * A;
+  if (s < Math.PI * R) { const th = Math.PI / 2 - s / R; return [CX + A + r * Math.cos(th), CY + r * Math.sin(th)]; }
+  s -= Math.PI * R;
+  if (s < 2 * A) return [CX + A - s, CY - r];
+  s -= 2 * A;
+  const th = -Math.PI / 2 - s / R; return [CX - A + r * Math.cos(th), CY + r * Math.sin(th)];
+}
+function heading(s, w) { const a = pt(s - 1, w), b = pt(s + 1, w); return Math.atan2(b[1] - a[1], b[0] - a[0]); }
+function ring(ctx, w) { ctx.beginPath(); for (let s = 0; s <= LAP; s += 5) { const p = pt(s, w); s ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.closePath(); }
+const gateLane = g => 8 + (g - 1) * 16;
+const BENDS = [[2 * A, 2 * A + Math.PI * R], [4 * A + Math.PI * R, LAP]];
+// How far into a bend a point is (b: 0 on the straights, 1 mid-bend) and how far round it (ph 0..1)
+function bendInfo(s) {
+  s = ((s % LAP) + LAP) % LAP;
+  let best = { b: 0, ph: 0, k: 0 };
+  BENDS.forEach(([a, e], k) => {
+    let x = s;
+    if (e === LAP && s < 120) x = s + LAP;
+    const b = Math.min(smooth((x - a + 30) / 70), smooth((e - x + 30) / 70));
+    if (b > best.b) best = { b, ph: Math.max(0, Math.min(1, (x - a) / (e - a))), k };
+  });
+  return best;
+}
+// Bikes slow for the bends and drive out of them, so the race clock runs in "pace" units (tau):
+// a stretch of track costs ds / pace(s). Order is the same in tau as in distance, so the result is untouched.
+const PACE_BEND = 0.26, PACE_N = 2400, CELL = LAP / PACE_N;
+const pace = s => 1 - PACE_BEND * bendInfo(s).b;
+const CUM = new Float64Array(PACE_N + 1);
+for (let i = 0; i < PACE_N; i++) CUM[i + 1] = CUM[i] + CELL / pace((i + 0.5) * CELL);
+const TL = CUM[PACE_N];
+function tauOf(s) { const lap = Math.floor(s / LAP), x = s - lap * LAP, i = Math.min(PACE_N - 1, Math.floor(x / CELL)); return lap * TL + CUM[i] + (x - i * CELL) / CELL * (CUM[i + 1] - CUM[i]); }
+function sOfTau(tau) {
+  const lap = Math.floor(tau / TL), y = tau - lap * TL;
+  let lo = 0, hi = PACE_N - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (CUM[m] <= y) lo = m; else hi = m - 1; }
+  return lap * LAP + lo * CELL + (y - CUM[lo]) / (CUM[lo + 1] - CUM[lo]) * CELL;
+}
+const TAU0 = tauOf(START_S), DT = LAPS * TL;
+const sAt = d => sOfTau(TAU0 + d);
+const FIRST_BEND = tauOf(BENDS[0][0]) - TAU0, LAST_BEND = 3 * TL + tauOf(BENDS[1][0]) - TAU0;
+
+// ── TEAMS ──
+const LEAGUES = { P: 'Premiership', C: 'Championship', N: 'National Development League' };
+const TEAMS = [
+  { id: 'GLA', name: 'Glasgow Tigers', short: 'Glasgow', lg: 'C', c1: '#f28c18', c2: '#111111' },
+  { id: 'BER', name: 'Berwick Bandits', short: 'Berwick', lg: 'C', c1: '#111111', c2: '#f5c542' },
+  { id: 'BIR', name: 'Birmingham Brummies', short: 'Birmingham', lg: 'C', c1: '#c8102e', c2: '#f4f4f4' },
+  { id: 'EDI', name: 'Edinburgh Monarchs', short: 'Edinburgh', lg: 'C', c1: '#1d3f91', c2: '#f5c542' },
+  { id: 'KEN', name: 'Kent Royals', short: 'Kent', lg: 'C', c1: '#5b2a86', c2: '#f5c542' },
+  { id: 'OXS', name: 'Oxford Spires', short: 'Spires', lg: 'C', c1: '#0f5132', c2: '#f4f4f4' },
+  { id: 'PLY', name: 'Plymouth Gladiators', short: 'Plymouth', lg: 'C', c1: '#1e40af', c2: '#f5c542' },
+  { id: 'POO', name: 'Poole Pirates', short: 'Poole', lg: 'C', c1: '#0b3d91', c2: '#f4f4f4' },
+  { id: 'RED', name: 'Redcar Bears', short: 'Redcar', lg: 'C', c1: '#b91c1c', c2: '#f4f4f4' },
+  { id: 'SCU', name: 'Scunthorpe Scorpions', short: 'Scunthorpe', lg: 'C', c1: '#111111', c2: '#dc2626' },
+  { id: 'WOR', name: 'Workington Comets', short: 'Workington', lg: 'C', c1: '#1e3a8a', c2: '#dc2626' },
+  { id: 'BVA', name: 'Belle Vue Aces', short: 'Belle Vue', lg: 'P', c1: '#111111', c2: '#e11d48' },
+  { id: 'IPS', name: 'Ipswich Witches', short: 'Ipswich', lg: 'P', c1: '#1e3a8a', c2: '#f4f4f4' },
+  { id: 'KLS', name: "King's Lynn Stars", short: "King's Lynn", lg: 'P', c1: '#facc15', c2: '#1e3a8a' },
+  { id: 'LEI', name: 'Leicester Lions', short: 'Leicester', lg: 'P', c1: '#1d4ed8', c2: '#facc15' },
+  { id: 'OXC', name: 'Oxford Cheetahs', short: 'Cheetahs', lg: 'P', c1: '#facc15', c2: '#111111' },
+  { id: 'SHE', name: 'Sheffield Tigers', short: 'Sheffield', lg: 'P', c1: '#f4f4f4', c2: '#1d4ed8' },
+  { id: 'WOL', name: 'Wolverhampton Wolves', short: 'Wolves', lg: 'P', c1: '#f59e0b', c2: '#111111' },
+  { id: 'ARM', name: 'Armadale Devils', short: 'Armadale', lg: 'N', c1: '#b91c1c', c2: '#111111' },
+  { id: 'BVC', name: 'Belle Vue Colts', short: 'BV Colts', lg: 'N', c1: '#111111', c2: '#f4f4f4' },
+  { id: 'BEB', name: 'Berwick Bullets', short: 'Bullets', lg: 'N', c1: '#f5c542', c2: '#111111' },
+  { id: 'EAS', name: 'Eastbourne Eagles', short: 'Eastbourne', lg: 'N', c1: '#facc15', c2: '#111111' },
+  { id: 'IOW', name: 'Isle of Wight Warriors', short: 'Isle of Wight', lg: 'N', c1: '#0e7490', c2: '#f4f4f4' },
+  { id: 'LLC', name: 'Leicester Lion Cubs', short: 'Lion Cubs', lg: 'N', c1: '#1d4ed8', c2: '#f4f4f4' },
+  { id: 'MIL', name: 'Mildenhall Fen Tigers', short: 'Mildenhall', lg: 'N', c1: '#f28c18', c2: '#1d4ed8' },
+  { id: 'PLC', name: 'Plymouth Centurions', short: 'Centurions', lg: 'N', c1: '#6b21a8', c2: '#f5c542' },
+];
+const TEAM = Object.fromEntries(TEAMS.map(t => [t.id, t]));
+const HOME = 'GLA';
+const CH_OPP = TEAMS.filter(t => t.lg === 'C' && t.id !== HOME).map(t => t.id);
+const SCOT_OPP = ['EDI', 'BER'];
+const LG_BASE = { P: 0.55, C: 0, N: -0.85 };
+const POS_OFF = [0.95, 0.7, 0.4, 0.2, 0, -0.45, -0.7];       // strength of a team's 1st..7th best rider
+const STYLES = { G: 'Gater', A: 'All-rounder', B: 'Boards man' };
+const STYLE_LANE = { G: 12, A: 24, B: 38 };
+
+// ── RIDERS (fictional) ──
+const NATS = {
+  SCO: { flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', name: 'Scotland', f: ['Craig', 'Ross', 'Euan', 'Callum', 'Kyle', 'Jamie', 'Fraser', 'Lewis', 'Darren', 'Grant', 'Rory', 'Stuart', 'Ewan', 'Blair', 'Scott'], s: ['McAllister', 'Baird', 'Rennie', 'Cairns', 'Moffat', 'Gilchrist', 'Paton', 'Muir', 'Dunlop', 'Lockhart', 'Galbraith', 'Strachan', 'Kilpatrick', 'Tannock', 'Brodie', 'McKinlay'] },
+  ENG: { flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', name: 'England', f: ['Tom', 'Josh', 'Ryan', 'Ben', 'Danny', 'Lee', 'Adam', 'Sam', 'Jack', 'Connor', 'Max', 'Luke', 'Ellis', 'Harry', 'Owen'], s: ['Pickering', 'Sutcliffe', 'Hollis', 'Wardle', 'Bramley', 'Thwaite', 'Hargreaves', 'Ashworth', 'Cropper', 'Fenwick', 'Lister', 'Marsden', 'Pennock', 'Rowntree', 'Calvert', 'Oakden'] },
+  AUS: { flag: '🇦🇺', name: 'Australia', f: ['Brady', 'Jaxon', 'Cooper', 'Mitch', 'Zac', 'Lachlan', 'Tyson', 'Riley', 'Jarrod', 'Kane'], s: ['Cartwright', 'Thornbury', 'McKellar', 'Dunstan', 'Whitlock', 'Barrow', 'Kearney', 'Pryor', 'Hollingworth', 'Tranter'] },
+  DEN: { flag: '🇩🇰', name: 'Denmark', f: ['Mikkel', 'Rasmus', 'Jonas', 'Kasper', 'Nikolaj', 'Frederik', 'Mathias', 'Emil', 'Anders'], s: ['Nørgaard', 'Bach', 'Lund', 'Kjærgaard', 'Vestergaard', 'Holmgaard', 'Dahl', 'Skov', 'Bundgaard'] },
+  POL: { flag: '🇵🇱', name: 'Poland', f: ['Kacper', 'Bartosz', 'Mateusz', 'Dawid', 'Szymon', 'Patryk', 'Oskar', 'Wiktor'], s: ['Woźniak', 'Kowalczyk', 'Zieliński', 'Grabowski', 'Pawlak', 'Sikora', 'Jabłoński', 'Kaczmarek'] },
+  SWE: { flag: '🇸🇪', name: 'Sweden', f: ['Linus', 'Jacob', 'Oliver', 'Viktor', 'Filip', 'Albin'], s: ['Lindgren', 'Sandberg', 'Ekholm', 'Nyström', 'Bergqvist', 'Åkesson'] },
+};
+const SCOTTISH = new Set(['GLA', 'EDI', 'BER', 'ARM', 'BEB']);
+function natFor(team) {
+  const w = SCOTTISH.has(team) ? [['SCO', 0.45], ['ENG', 0.2], ['AUS', 0.14], ['DEN', 0.1], ['POL', 0.06], ['SWE', 0.05]]
+    : [['ENG', 0.5], ['AUS', 0.17], ['DEN', 0.12], ['POL', 0.1], ['SWE', 0.06], ['SCO', 0.05]];
+  let x = Math.random();
+  for (const [k, p] of w) { x -= p; if (x <= 0) return k; }
+  return 'ENG';
+}
+function makeRider(id, team, k, used, base, sur) {
+  const nat = natFor(team), N = NATS[nat];
+  let name, sn, tries = 0;
+  do { sn = pick(N.s); name = pick(N.f) + ' ' + sn; } while ((used.has(name) || sur.has(sn)) && ++tries < 200);   // no two team-mates share a surname
+  used.add(name); sur.add(sn);
+  const r = base + POS_OFF[k] + gauss() * 0.22;
+  const st = Math.random();
+  return { id, name, nat, team, r, r0: r, age: k >= 5 ? 17 + Math.floor(Math.random() * 6) : 20 + Math.floor(Math.random() * 16), style: st < 0.35 ? 'G' : st < 0.7 ? 'A' : 'B', runs: [] };
+}
+
+// ── RULES ──
+// Heats 1-14: rider numbers 1-7 for both teams (1-5 the main team, 6-7 the reserves). Each rides four times.
+const PROG = [[1, 2], [6, 7], [3, 4], [5, 6], [1, 7], [2, 3], [4, 5], [6, 7], [1, 3], [2, 4], [5, 7], [1, 4], [2, 5], [3, 6]];
+// Individual meeting: 16 riders, 20 heats, everyone meets everyone else exactly once (the affine plane over GF(4)).
+const GF_MUL = [[0, 0, 0, 0], [0, 1, 2, 3], [0, 2, 3, 1], [0, 3, 1, 2]];
+const OPEN_PROG = (() => {
+  const blocks = [];
+  for (let m = 0; m < 4; m++) { const b = []; for (let c = 0; c < 4; c++) b.push([0, 1, 2, 3].map(x => x * 4 + (GF_MUL[m][x] ^ c))); blocks.push(b); }
+  blocks.push([0, 1, 2, 3].map(x => [0, 1, 2, 3].map(y => x * 4 + y)));
+  const out = [];
+  blocks.forEach((b, bi) => b.forEach((L, k) => { const rot = (bi + k) % 4; out.push([...L.slice(rot), ...L.slice(0, rot)]); }));
+  return out;
+})();
+const K_SPREAD = 1.15, HOME_ADV = 0.22, GATE_ADJ = [0.1, 0.04, -0.02, -0.08], FALL_P = 0.06;
+const COMPS = {
+  league: { name: 'SGB Championship', short: 'League', tag: 'LGE' },
+  cup: { name: 'Knockout Cup', short: 'KO Cup', tag: 'KOC' },
+  scot: { name: 'Scottish Cup', short: 'Scottish Cup', tag: 'SCT' },
+  chal: { name: 'Challenge', short: 'Challenge', tag: 'CHA' },
+  open: { name: 'Scottish Open', short: 'Scottish Open', tag: 'IND' },
+};
+const CUP_ROUNDS = ['Quarter-final', 'Semi-final', 'Final'];
+
+const FRACS = ['1/20', '1/16', '1/12', '1/10', '1/8', '1/7', '1/6', '1/5', '2/9', '1/4', '2/7', '1/3', '4/11', '2/5', '4/9', '1/2', '8/15', '4/7', '8/13', '4/6', '8/11', '4/5', '5/6', '10/11', 'Evs', '11/10', '6/5', '5/4', '11/8', '6/4', '13/8', '7/4', '15/8', '2/1', '9/4', '5/2', '11/4', '3/1', '10/3', '7/2', '4/1', '9/2', '5/1', '11/2', '6/1', '13/2', '7/1', '15/2', '8/1', '9/1', '10/1', '11/1', '12/1', '14/1', '16/1', '20/1', '25/1', '33/1', '40/1', '50/1', '66/1', '100/1', '150/1', '200/1', '250/1'];
+const fracVal = f => f === 'Evs' ? 1 : f.split('/').reduce((n, d) => n / d);
+function nearestFrac(dec) {
+  if (dec <= 1.0001) return '–';
+  const t = Math.log(dec - 1); let best = FRACS[0], bd = 1e9;
+  for (const f of FRACS) { const d = Math.abs(Math.log(fracVal(f)) - t); if (d < bd) { bd = d; best = f; } }
+  return best;
+}
+
+// ── SAVE ──
+const SAVE_KEY = 'ashfieldSpeedwaySave' + (window.VF ? ':' + VF.user : ''), SOUND_KEY = 'ashfieldSpeedwaySound', RUNS_KEPT = 30;
+let RMAP = new Map();
+const RID = id => RMAP.get(+id);
+const rebuildMap = () => { RMAP = new Map(S.riders.map(r => [r.id, r])); };
+function blankTable() { const t = {}; [HOME, ...CH_OPP].forEach(id => t[id] = { P: 0, W: 0, D: 0, L: 0, F: 0, A: 0, BP: 0, Pts: 0 }); return t; }
+function newSeason(no) { return { no, table: blankTable(), hosted: [], cup: { round: 0, out: false, won: false, beaten: [] }, scot: null, last: [] }; }
+function fresh() {
+  const used = new Set(), riders = [];
+  let id = 1;
+  TEAMS.forEach(t => {
+    const base = (t.id === HOME ? 0.12 : LG_BASE[t.lg]) + gauss() * 0.15;
+    const sur = new Set();
+    for (let k = 0; k < 7; k++) riders.push(makeRider(id++, t.id, k, used, base, sur));
+  });
+  S = { riders, bank: 1000, meetNo: 1, season: newSeason(1), history: [], bankHist: [1000], trophies: [], record: { t: 58.42, name: 'J. Fleming (1999)', id: 0 },
+    stats: { heats: 0, bets: 0, staked: 0, returned: 0, winners: 0 }, M: null };
+  rebuildMap();
+  // Earlier fixtures, before you arrived (meeting number 0), so every rider has an average and form.
+  for (let round = 0; round < 6; round++) {
+    for (const lg of ['P', 'C', 'N']) {
+      const ids = shuffle(TEAMS.filter(t => t.lg === lg).map(t => t.id));
+      for (let k = 0; k + 1 < ids.length; k += 2) { simMeeting(ids[k], ids[k + 1], lg === 'C' ? 'league' : 'chal', 0); simMeeting(ids[k + 1], ids[k], lg === 'C' ? 'league' : 'chal', 0); }
+    }
+  }
+  return S;
+}
+function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && typeof s.bank === 'number' && s.riders) return s; } catch (e) {} return null; }
+// Replay tracks (`run`) and cached values (keys starting `_`) are not saved.
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S, (k, v) => k === 'run' || k[0] === '_' ? undefined : v)); } catch (e) {}
+  if (window.VF) VF.report(S.bank);
+}
+
+// ── MEETINGS ──
+// A meeting `M` holds the line-ups and the scoring state `st`; heatLineup(M, st) gives the next heat from the
+// state alone (programme, tactical rides, heat 15 nominations, run-off, final), so the live meeting and the
+// thousands of simulated ones used to price the outright markets follow exactly the same rules.
+function teamSides(team) {
+  const s = S.riders.filter(r => r.team === team).sort((a, b) => b.r - a.r);
+  return [s[0], s[4], s[2], s[3], s[1], s[5], s[6]].map(r => r.id);   // 1 and 5 are the heat leaders, 6 and 7 the reserves
+}
+function openField() {
+  const tigers = S.riders.filter(r => r.team === HOME).sort((a, b) => b.r - a.r).slice(0, 4);
+  const guests = shuffle(TEAMS.filter(t => t.id !== HOME && t.lg !== 'N').map(t => t.id)).slice(0, 12)
+    .map(t => S.riders.filter(r => r.team === t).sort((a, b) => b.r - a.r)[Math.random() < 0.75 ? 0 : 1]);
+  return shuffle([...tigers, ...guests]).map(r => r.id);
+}
+function makeMeeting(comp, home, away) {
+  const M = { no: S.meetNo, comp, kind: comp === 'open' ? 'open' : 'team', home, away, heats: [], out: [], you: {}, staked: 0, returned: 0, done: false };
+  if (M.kind === 'open') M.field = openField(); else M.sides = { H: teamSides(home), A: teamSides(away) };
+  M.st = newSt(M);
+  return M;
+}
+const mIds = M => M.kind === 'open' ? M.field : [...M.sides.H, ...M.sides.A];
+const sideOf = (M, id) => M.kind === 'open' ? null : M.sides.H.includes(+id) ? 'H' : 'A';
+function newSt(M) { const pts = {}; mIds(M).forEach(id => pts[id] = { p: 0, b: 0, n: 0, w: 0 }); return { idx: 0, score: { H: 0, A: 0 }, pts, tac: { H: 0, A: 0 }, final: null, runoff: null }; }
+function cloneSt(st) {
+  const pts = {};
+  for (const k in st.pts) { const e = st.pts[k]; pts[k] = { p: e.p, b: e.b, n: e.n, w: e.w }; }
+  return { idx: st.idx, score: { H: st.score.H, A: st.score.A }, pts, tac: { H: st.tac.H, A: st.tac.A }, final: st.final, runoff: st.runoff };
+}
+function effOf(M, id) {
+  if (!M._eff) M._eff = new Map();
+  let e = M._eff.get(+id);
+  if (e === undefined) { const r = RID(id); e = r.r + (r.team === M.home ? HOME_ADV : 0); M._eff.set(+id, e); }
+  return e;
+}
+function chances(M, L) {
+  const ex = L.map(l => Math.exp(K_SPREAD * (effOf(M, l.id) + GATE_ADJ[l.gate - 1]))), t = ex.reduce((a, b) => a + b, 0);
+  return ex.map(e => e / t);
+}
+function plOrder(ps) {     // Plackett–Luce: winner in proportion to the chances, then each later place among those left
+  const left = ps.map((_, i) => i), order = [];
+  while (left.length) {
+    let tot = 0; for (const i of left) tot += ps[i];
+    let x = Math.random() * tot, k = 0;
+    for (; k < left.length - 1; k++) { x -= ps[left[k]]; if (x <= 0) break; }
+    order.push(left.splice(k, 1)[0]);
+  }
+  return order;
+}
+const openRank = (M, st) => [...M.field].sort((a, b) => st.pts[b].p - st.pts[a].p || st.pts[b].w - st.pts[a].w || effOf(M, b) - effOf(M, a));
+const topOf = (M, st, X) => [...M.sides[X]].sort((x, y) => st.pts[y].p - st.pts[x].p || effOf(M, y) - effOf(M, x));
+// Line-ups are cached by what decides them, so the pricing simulations don't rebuild the same heat thousands of times.
+function cachedLineup(M, key, make) {
+  if (!M._lu) M._lu = new Map();
+  let H = M._lu.get(key);
+  if (!H) { H = make(); M._lu.set(key, H); }
+  return H;
+}
+function heatLineup(M, st) {
+  const i = st.idx;
+  if (M.kind === 'open') {
+    if (i < 20) return cachedLineup(M, 'o' + i, () => ({ label: `Heat ${i + 1}`, L: OPEN_PROG[i].map((ri, k) => ({ id: M.field[ri], gate: k + 1, helmet: HEL[k], mult: 1 })) }));
+    if (i === 20) { const f = openRank(M, st).slice(0, 4); return cachedLineup(M, 'F' + f.join(), () => ({ label: 'Final', final: true, L: f.map((id, k) => ({ id, gate: k + 1, helmet: HEL[k], mult: 1 })) })); }
+    return null;
+  }
+  const hg = i % 2 === 0 ? [1, 3] : [2, 4], ag = i % 2 === 0 ? [2, 4] : [1, 3];
+  const mk = (h, a, label, trH, trA, extra) => ({ label, ...extra, L: [
+    ...h.map((id, k) => ({ id, side: 'H', gate: hg[k], helmet: k ? 'B' : 'R', mult: k === trH ? 2 : 1 })),
+    ...a.map((id, k) => ({ id, side: 'A', gate: ag[k], helmet: k ? 'Y' : 'W', mult: k === trA ? 2 : 1 })),
+  ].sort((x, y) => x.gate - y.gate) });
+  if (i < 14) {
+    const [a, b] = PROG[i], pair = { H: [M.sides.H[a - 1], M.sides.H[b - 1]], A: [M.sides.A[a - 1], M.sides.A[b - 1]] }, tr = { H: -1, A: -1 };
+    // Tactical ride: once a meeting, a team 6 or more behind (heats 5-13) may put its best available rider
+    // in for its weaker one, and his points count double.
+    for (const X of ['H', 'A']) {
+      const Y = X === 'H' ? 'A' : 'H';
+      if (st.tac[X] || i < 4 || i > 12 || st.score[Y] - st.score[X] < 6) continue;
+      const prev = PROG[i - 1].map(p => M.sides[X][p - 1]);
+      const c = M.sides[X].filter(id => !pair[X].includes(id) && !prev.includes(id)).sort((x, y) => effOf(M, y) - effOf(M, x))[0];
+      if (c === undefined) continue;
+      const weak = effOf(M, pair[X][0]) <= effOf(M, pair[X][1]) ? 0 : 1;
+      if (effOf(M, c) <= effOf(M, pair[X][weak])) continue;
+      pair[X] = [...pair[X]]; pair[X][weak] = c; tr[X] = weak;
+    }
+    return cachedLineup(M, tr.H < 0 && tr.A < 0 ? i : `${i}|${pair.H}|${pair.A}|${tr.H}|${tr.A}`, () => mk(pair.H, pair.A, `Heat ${i + 1}`, tr.H, tr.A, tr.H >= 0 || tr.A >= 0 ? { tac: tr.H >= 0 ? 'H' : 'A' } : {}));
+  }
+  if (i === 14) { const h = topOf(M, st, 'H').slice(0, 2), a = topOf(M, st, 'A').slice(0, 2); return cachedLineup(M, `15|${h}|${a}`, () => mk(h, a, 'Heat 15', -1, -1, { nom: true })); }
+  if (i === 15 && M.leg1 && st.runoff == null) {
+    if (M.leg1.H + st.score.H !== M.leg1.A + st.score.A) return null;
+    const h = topOf(M, st, 'H')[0], a = topOf(M, st, 'A')[0];
+    return cachedLineup(M, `RO|${h}|${a}`, () => ({ label: 'Run-off', runoff: true, L: [{ id: h, side: 'H', gate: 1, helmet: 'R', mult: 1 }, { id: a, side: 'A', gate: 2, helmet: 'W', mult: 1 }] }));
+  }
+  return null;
+}
+function applyHeat(M, st, H, order) {
+  if (H.runoff) { st.runoff = H.L[order[0]].side; st.idx++; return; }
+  if (H.final) { st.final = order.map(k => H.L[k].id); st.idx++; return; }
+  order.forEach((k, pos) => {
+    const l = H.L[k], e = st.pts[l.id], v = PTS[pos] * (l.mult || 1);
+    e.p += v; e.n++; if (!pos) e.w++;
+    if (l.side) {
+      st.score[l.side] += v;
+      if (l.mult === 2) st.tac[l.side] = 1;
+      if ((pos === 1 || pos === 2) && H.L[order[pos - 1]].side === l.side) e.b++;   // bonus point: home behind a team-mate
+    }
+  });
+  st.idx++;
+}
+function outcome(M, st) {
+  const pts = {};
+  let mx = -1, top = [];
+  for (const k in st.pts) {
+    const e = st.pts[k]; pts[k] = e.p;
+    if (!e.n) continue;
+    if (e.p > mx) { mx = e.p; top = [+k]; } else if (e.p === mx) top.push(+k);
+  }
+  if (M.kind === 'open') return { pts, top, winner: st.final ? st.final[0] : null, finalists: st.final || [] };
+  const o = { H: st.score.H, A: st.score.A, pts, top };
+  if (M.leg1) { o.aggH = M.leg1.H + o.H; o.aggA = M.leg1.A + o.A; o.qual = o.aggH > o.aggA ? 'H' : o.aggA > o.aggH ? 'A' : st.runoff; }
+  return o;
+}
+function quickFall(n) { return n > 2 && Math.random() < FALL_P ? { k: Math.random() < 0.6 ? 'F' : 'R' } : null; }
+function runOn(M, st, rec) {
+  let H;
+  while ((H = heatLineup(M, st))) {
+    const p = H._p || (H._p = chances(M, H.L)), order = plOrder(p);
+    if (rec) { const f = quickFall(H.L.length); M.heats.push({ label: H.label, L: H.L, p, order, final: H.final, runoff: H.runoff, nom: H.nom, tac: H.tac, fall: f ? { i: order[order.length - 1], k: f.k } : null, time: +(59.6 + gauss() * 0.7).toFixed(2) }); }
+    applyHeat(M, st, H, order);
+  }
+  return st;
+}
+// A whole meeting somewhere else, played out instantly (other league fixtures, first legs, earlier seasons).
+function simMeeting(home, away, comp, n) {
+  const M = makeMeeting(comp, home, away);
+  runOn(M, M.st, true);
+  recordMeeting(M, n);
+  return { H: M.st.score.H, A: M.st.score.A };
+}
+// One rider's rides in a meeting, as programme scores
+function rideList(M, id, heats) {
+  const out = [];
+  (heats || M.heats).forEach((h, hi) => {
+    if (h.final || h.runoff) return;
+    const k = h.L.findIndex(l => l.id === +id);
+    if (k < 0) return;
+    const pos = h.order.indexOf(k), l = h.L[k];
+    const pts = PTS[pos] * (l.mult || 1);
+    const b = l.side && (pos === 1 || pos === 2) && h.L[h.order[pos - 1]].side === l.side;
+    out.push({ hi, pts, b, tr: l.mult === 2, f: h.fall && h.fall.i === k ? h.fall.k : '' });
+  });
+  return out;
+}
+const cellTxt = c => c.f ? c.f : (c.tr ? '*' : '') + c.pts + (c.b ? "'" : '');
+function recordMeeting(M, n, you) {
+  mIds(M).forEach(id => {
+    const rd = RID(id), rides = rideList(M, id);
+    if (!rides.length) return;
+    const e = M.st.pts[id];
+    const run = { n, c: M.comp, v: M.home, r: rides.length, p: e.p, b: e.b, w: e.w, s: rides.map(cellTxt).join(',') };
+    if (M.kind === 'team') run.o = sideOf(M, id) === 'H' ? M.away : M.home;
+    if (M.kind === 'open') run.fp = M.st.final ? M.st.final.indexOf(+id) + 1 : 0;
+    if (you && you[id]) run.y = you[id];
+    rd.runs.push(run); if (rd.runs.length > RUNS_KEPT) rd.runs.shift();
+    // Form wanders a little from meeting to meeting, pulled back towards the rider's own level
+    rd.r = rd.r0 + (rd.r - rd.r0) * 0.95 + gauss() * 0.06;
+  });
+}
+function riderStats(rd) {
+  const rs = rd.runs, rides = rs.reduce((a, r) => a + r.r, 0), p = rs.reduce((a, r) => a + r.p, 0), b = rs.reduce((a, r) => a + r.b, 0);
+  const ys = rs.filter(r => r.y), st = ys.reduce((a, r) => a + r.y.s, 0), rt = ys.reduce((a, r) => a + r.y.r, 0);
+  return { m: rs.length, rides, p, b, w: rs.reduce((a, r) => a + r.w, 0), cma: rides ? 4 * (p + b) / rides : 0,
+    max: rs.filter(r => r.r >= 4 && r.p + r.b >= 3 * r.r).length, st, rt, ys: ys.length };
+}
+const cmaOf = rd => riderStats(rd).cma;
+
+// ── OUTRIGHT MARKETS ──
+const MC_N = 3000;
+function bandOf(d) { return d >= 13 ? 'H13' : d >= 7 ? 'H7' : d >= 1 ? 'H1' : d === 0 ? 'D' : d >= -6 ? 'A1' : d >= -12 ? 'A7' : 'A13'; }
+// What a £1-at-evens-per-unit-of-odds bet returns as a fraction of a full win: 1 won, 0 lost, 1/n dead heat.
+function betFactor(mk, k, o) {
+  switch (mk) {
+    case 'res': return (k === 'H' ? o.H > o.A : k === 'A' ? o.A > o.H : o.H === o.A) ? 1 : 0;
+    case 'qual': return o.qual === k ? 1 : 0;
+    case 'mar': return bandOf(o.H - o.A) === k ? 1 : 0;
+    case 'top': return o.top.includes(+k) ? 1 / o.top.length : 0;
+    case 'win': return o.winner === +k ? 1 : 0;
+    case 'fin': return o.finalists.includes(+k) ? 1 : 0;
+    case 'pts': { const [id, line, ou] = k.split('|'); const p = o.pts[id]; return (ou === 'o' ? p > +line : p < +line) ? 1 : 0; }
+  }
+  return 0;
+}
+function marketsFor(M) {
+  const rn = id => RID(id).name;
+  if (M.kind === 'open') {
+    return [
+      { id: 'win', name: 'Meeting winner', sels: M.field.map(id => ({ k: String(id), label: rn(id), rider: id })) },
+      { id: 'fin', name: 'To reach the final', sels: M.field.map(id => ({ k: String(id), label: rn(id), rider: id })) },
+      { id: 'top', name: 'Top scorer (heats)', sels: M.field.map(id => ({ k: String(id), label: rn(id), rider: id })) },
+    ];
+  }
+  const h = TEAM[M.home].short, a = TEAM[M.away].short;
+  const mk = [{ id: 'res', name: 'Match result', sels: [{ k: 'H', label: h + ' win' }, { k: 'D', label: 'Draw' }, { k: 'A', label: a + ' win' }] }];
+  if (M.leg1) mk.push({ id: 'qual', name: 'To win the tie (aggregate)', sels: [{ k: 'H', label: h }, { k: 'A', label: a }] });
+  mk.push({ id: 'mar', name: 'Winning margin', sels: [['H13', h + ' by 13+'], ['H7', h + ' by 7-12'], ['H1', h + ' by 1-6'], ['D', 'Draw'], ['A1', a + ' by 1-6'], ['A7', a + ' by 7-12'], ['A13', a + ' by 13+']].map(([k, label]) => ({ k, label })) });
+  mk.push({ id: 'top', name: 'Top scorer', sels: mIds(M).map(id => ({ k: String(id), label: rn(id), rider: id })) });
+  return mk;
+}
+// Price every outright market by simulating the rest of the meeting from where it stands.
+function price(M) {
+  const mk = marketsFor(M), acc = mk.map(m => m.sels.map(() => 0)), ids = mIds(M), dist = {};
+  ids.forEach(id => dist[id] = new Float64Array(64));
+  for (let n = 0; n < MC_N; n++) {
+    const st = runOn(M, cloneSt(M.st), false), o = outcome(M, st);
+    mk.forEach((m, a) => m.sels.forEach((s, b) => { acc[a][b] += betFactor(m.id, s.k, o); }));
+    ids.forEach(id => dist[id][Math.min(63, st.pts[id].p)]++);
+  }
+  mk.forEach((m, a) => m.sels.forEach((s, b) => { s.p = acc[a][b] / MC_N; }));
+  // Rider points: pick the half-point line nearest a 50/50 call for each rider still with rides to come
+  const lines = {};
+  ids.forEach(id => {
+    const d = dist[id], now = M.st.pts[id].p;
+    let best = null;
+    for (let L = now + 0.5; L < 40; L += 1) {
+      let over = 0; for (let v = Math.ceil(L); v < 64; v++) over += d[v];
+      const pO = over / MC_N;
+      if (pO < 0.02) break;
+      if (pO > 0.98) continue;
+      if (!best || Math.abs(pO - 0.5) < Math.abs(best.pO - 0.5)) best = { line: L, pO };
+    }
+    if (best) lines[id] = best;
+  });
+  M._px = { mk, lines, at: M.st.idx };
+}
+function ensurePrices() { if (M && !M.done && (!M._px || M._px.at !== M.st.idx)) price(M); }
+
+// ── STATE ──
+let S = load();
+if (S) rebuildMap(); else { S = fresh(); save(); }
+// In the Velvet Felt casino the bank is the player's chip count, and P/L counts from when they sat down
+const BASE = window.VF ? VF.chips : 1000;
+if (window.VF) { S.bank = VF.chips; S.bankHist = [S.bank]; }
+let M = S.M;
+let card = null, slip = [], race = null, phase = 'setup', speed = 2, settledBets = null, held = null;
+let setupSel = { comp: 'league', opp: null }, outTab = null;
+const FC = { type: 'fc', any: false, sel: [] };
+const clearFC = () => { const n = card ? card.riders.length : 4; FC.sel = [0, 1, 2].map(() => Array(n).fill(false)); };
+
+// ── SETUP ──
+function compAvail(c) {
+  const se = S.season;
+  if (c === 'league') { const left = CH_OPP.filter(t => !se.hosted.includes(t)); return left.length ? { ok: true, opps: left, info: `Round ${se.hosted.length + 1} of ${CH_OPP.length}. Each opponent comes to Ashfield once; the return fixture at their place is raced the same night.` } : { ok: false, info: 'All this season\'s league fixtures are raced. Start a new season from the League table.' }; }
+  if (c === 'cup') {
+    const cu = se.cup;
+    if (cu.won) return { ok: false, info: `Glasgow won the Knockout Cup this season!` };
+    if (cu.out) return { ok: false, info: `Glasgow are out of the cup this season.` };
+    return { ok: true, opps: CH_OPP.filter(t => !cu.beaten.includes(t)), info: `${CUP_ROUNDS[cu.round]}. Two legs: the first leg away is raced first, then the second leg here decides it on aggregate (a run-off if level).` };
+  }
+  if (c === 'scot') return se.scot ? { ok: false, info: `Already decided this season: ${se.scot}.` } : { ok: true, opps: SCOT_OPP, info: 'The Scottish Cup, home and away on aggregate. The first leg is away.' };
+  if (c === 'chal') return { ok: true, opps: TEAMS.filter(t => t.id !== HOME).map(t => t.id), info: 'A one-off challenge match against any British side, from the Premiership down to the National Development League.' };
+  return { ok: true, opps: null, info: 'Individual meeting: 16 riders (Glasgow\'s top four plus twelve guests), 20 heats in which everyone meets everyone once, then a four-man final.' };
+}
+function renderSetup() {
+  const el = $('setup');
+  el.hidden = phase !== 'setup';
+  if (el.hidden) return;
+  const av = compAvail(setupSel.comp);
+  if (av.opps && !av.opps.includes(setupSel.opp)) setupSel.opp = av.opps[0];
+  const pos = standings().findIndex(r => r.id === HOME) + 1;
+  el.innerHTML = `<h2>Next meeting at Ashfield · Season ${S.season.no}</h2>
+    <div class="compseg">${Object.entries(COMPS).map(([k, c]) => { const a = compAvail(k); return `<button data-comp="${k}" class="${setupSel.comp === k ? 'on' : ''}" ${a.ok ? '' : 'style="opacity:.55"'}>${c.short}<small>${k === 'league' ? `Glasgow ${ordinal(pos)}` : k === 'cup' ? (S.season.cup.won ? 'Won' : S.season.cup.out ? 'Out' : CUP_ROUNDS[S.season.cup.round]) : k === 'scot' ? (S.season.scot ? 'Decided' : 'v Edinburgh / Berwick') : k === 'chal' ? 'Any team' : '16 riders'}</small></button>`; }).join('')}</div>
+    <div class="note" style="margin:0 0 10px">${av.info}</div>
+    ${av.ok && av.opps ? `<label>Visitors <select id="oppSel">${groupOpts(av.opps)}</select></label>` : ''}
+    ${av.ok && av.opps ? `<div id="oppInfo" class="note"></div>` : ''}
+    <div class="runrow" style="margin-top:12px"><button data-league>League table</button><button class="go" data-start ${av.ok ? '' : 'disabled'}>Start meeting ▶</button></div>`;
+  if ($('oppSel')) { $('oppSel').value = setupSel.opp; $('oppSel').onchange = e => { setupSel.opp = e.target.value; oppInfo(); }; oppInfo(); }
+}
+function groupOpts(ids) {
+  return ['C', 'P', 'N'].map(lg => { const t = ids.filter(id => TEAM[id].lg === lg); return t.length ? `<optgroup label="${LEAGUES[lg]}">${t.map(id => `<option value="${id}">${TEAM[id].name}</option>`).join('')}</optgroup>` : ''; }).join('');
+}
+function oppInfo() {
+  const el = $('oppInfo'); if (!el) return;
+  const id = setupSel.opp;
+  if (!TEAM[id]) return;
+  const rs = S.riders.filter(r => r.team === id).map(r => ({ r, c: cmaOf(r) })).sort((a, b) => b.c - a.c);
+  const tot = rs.reduce((a, x) => a + x.c, 0), us = S.riders.filter(r => r.team === HOME).reduce((a, r) => a + cmaOf(r), 0);
+  el.innerHTML = `${TEAM[id].name} (${LEAGUES[TEAM[id].lg]}): team average ${tot.toFixed(2)} against Glasgow's ${us.toFixed(2)}. Top man ${rlink(rs[0].r.id)} (${rs[0].c.toFixed(2)}).`;
+}
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+function startMeeting() {
+  const c = setupSel.comp, av = compAvail(c);
+  if (!av.ok || phase !== 'setup') return;
+  const opp = c === 'open' ? null : setupSel.opp;
+  M = S.M = makeMeeting(c, HOME, opp);
+  let msg = '';
+  if (c === 'cup' || c === 'scot') {
+    const r = simMeeting(opp, HOME, c, S.meetNo);
+    M.leg1 = { H: r.A, A: r.H };
+    M = S.M = Object.assign(makeMeeting(c, HOME, opp), { leg1: M.leg1 });   // line-ups after the first leg's form changes
+    msg = `First leg at ${TEAM[opp].short}: ${TEAM[opp].short} ${r.H}, Glasgow ${r.A}. `;
+  }
+  if (c === 'cup') M.round = S.season.cup.round;
+  M.label = c === 'open' ? 'Scottish Open Championship' : c === 'cup' ? `Knockout Cup ${CUP_ROUNDS[M.round]}, 2nd leg` : c === 'scot' ? 'Scottish Cup, 2nd leg' : c === 'league' ? 'SGB Championship' : 'Challenge';
+  SND.chime();
+  save();
+  price(M);
+  outTab = null;
+  nextHeat(msg);
+}
+
+// ── HEAT CARD ──
+function perms(n) { if (n <= 1) return [[0]]; const out = []; perms(n - 1).forEach(p => { for (let k = 0; k <= p.length; k++) out.push([...p.slice(0, k), n - 1, ...p.slice(k)]); }); return out; }
+function lineProbP(line, p) { let q = 1, used = 0; for (const d of line) { q *= p[d] / (1 - used); used += p[d]; } return q; }
+function buildCard(H, pOver, rec) {
+  const p = pOver || chances(M, H.L), n = H.L.length;
+  const riders = H.L.map((l, i) => { const rd = RID(l.id); return { ...l, name: rd.name, team: rd.team, p: p[i], odds: 1 / p[i] }; });
+  riders.forEach((r, i) => { let q = r.p; riders.forEach((o, j) => { if (j !== i) q += o.p * r.p / (1 - o.p); }); r.p2 = Math.min(1, q); r.odds2 = 1 / r.p2; });
+  const favP = Math.max(...p); riders.forEach(r => r.fav = r.p === favP);
+  let hs = null;
+  if (M.kind === 'team' && !H.runoff) {
+    const m = new Map();
+    perms(n).forEach(ord => {
+      const pr = lineProbP(ord, p); let h = 0, a = 0;
+      ord.forEach((k, pos) => { const v = PTS[pos] * (H.L[k].mult || 1); if (H.L[k].side === 'H') h += v; else a += v; });
+      const key = h + '-' + a; m.set(key, (m.get(key) || 0) + pr);
+    });
+    hs = [...m].map(([k, pp]) => ({ k, p: pp, odds: 1 / pp, d: +k.split('-')[0] - +k.split('-')[1] })).sort((x, y) => y.d - x.d);
+  }
+  return { H, riders, hs, rec, idx: rec ? M.heats.indexOf(rec) : M.st.idx };
+}
+function nextHeat(prefix) {
+  const H = heatLineup(M, M.st);
+  if (!H) return finishMeeting();
+  card = buildCard(H);
+  slip = []; settledBets = null; phase = 'betting'; clearFC();
+  race = { t: -3.2, d: card.riders.map(() => 0), w: card.riders.map(r => gateLane(r.gate)), s: card.riders.map(() => START_S - 16), T: null };
+  $('results').hidden = true;
+  let m = `${H.label}${M.kind === 'team' ? ` · ${TEAM[M.home].short} ${M.st.score.H}, ${TEAM[M.away].short} ${M.st.score.A}` : ''}. `;
+  if (H.tac) m += `Tactical ride for ${TEAM[H.tac === 'H' ? M.home : M.away].short}: ${card.riders.find(r => r.mult === 2).name} rides for double points. `;
+  if (H.nom) m += 'Nominated heat: each side sends out its top two. ';
+  if (H.runoff) m += 'Level on aggregate! A run-off between the two top scorers decides the tie. ';
+  if (H.final) m += 'The top four scorers race for the title. ';
+  say((prefix || '') + m + 'Place your bets.');
+  ensurePrices();
+  renderAll();
+}
+
+// ── RUN ──
+function sc(t) { const tau = 1.2; return t - tau * (1 - Math.exp(-t / tau)); }
+const NH = 6;
+function hh(u, g) { let v = u; for (let n = 0; n < NH; n++) v += g.a[n] * Math.sin((n + 1) * Math.PI * u); return v; }
+function distAt0(i, t) {
+  if (t <= 0) return 0;
+  const T = race.T[i];
+  if (t < T) return DT * hh(sc(t) / sc(T), race.g[i]);
+  const x = Math.min(5, t - T), v = race.v[i];
+  return DT + v * x - v * x * x / 10;
+}
+function distAt(i, t) {
+  const f = race.fall;
+  if (f && f.i === i && t > f.t) { const x = Math.min(t - f.t, f.stop); return f.d + f.v * (x - x * x / (2 * f.stop)); }
+  return distAt0(i, t);
+}
+function makeRun(rs) {
+  const n = rs.length, order = plOrder(rs.map(r => r.p)), T = [];
+  let tm = Math.max(57.6, 59.6 + gauss() * 0.75) + (n === 2 ? 0 : 0);
+  order.forEach((k, j) => { if (j) tm += 0.06 + Math.pow(Math.random(), 1.5) * 2.4; T[k] = tm; });
+  const g = rs.map(r => {
+    const a = []; for (let k = 0; k < NH; k++) a.push(rand(-1, 1) * 0.028 / (k + 1));
+    return { a, off: rand(0, 6.28), pref: STYLE_LANE[RID(r.id).style] + rand(-5, 5) };
+  });
+  const v = rs.map((_, i) => { let dh = 1; for (let k = 0; k < NH; k++) dh += g[i].a[k] * (k + 1) * Math.PI * Math.cos((k + 1) * Math.PI); return DT * dh * (1 - Math.exp(-T[i] / 1.2)) / sc(T[i]); });
+  const r = { t: -3.2, d: rs.map(() => 0), w: rs.map(x => gateLane(x.gate)), s: rs.map(() => START_S - 16), T, v, g, order, pos: [], fall: null, fired: 0, leader: -1, lastCall: -9, settled: false, track: [] };
+  order.forEach((k, j) => r.pos[k] = j + 1);
+  const f = quickFall(n);
+  if (f) {
+    const i = order[n - 1], ft = T[i] * rand(0.12, 0.9);
+    race = r;   // distAt0 reads the global race
+    const d0 = distAt0(i, ft), v0 = (distAt0(i, ft + 0.02) - d0) / 0.02;
+    r.fall = { i, t: ft, d: d0, v: v0, k: f.k, stop: f.k === 'F' ? 0.6 : 3 };
+  }
+  return r;
+}
+const tEnd = () => Math.max(...race.order.filter(i => !(race.fall && race.fall.i === i)).map(i => race.T[i]));
+function startHeat(instant) {
+  if (phase !== 'betting') return;
+  const cost = slipCost();
+  if (cost > S.bank + 1e-9) return;
+  S.bank -= cost;
+  race = makeRun(card.riders);
+  phase = 'running';
+  if (instant) { race.t = tEnd() + 2; race.instant = true; for (let i = 0; i < race.d.length; i++) { race.d[i] = distAt(i, race.t); race.s[i] = sAt(race.d[i]); race.w[i] = race.fall && race.fall.i === i ? (race.fall.k === 'F' ? TW - 9 : -26) : 50; } settleHeat(); return; }
+  SND.horn(); SND.engOn(card.riders.length);
+  say(`${card.H.label}: the riders are under starter's orders…`);
+  renderAll();
+  if (cam.follow) cv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function stepRace(dt) {
+  const r = race, rs = card.riders, n = rs.length;
+  const wasNeg = r.t < 0;
+  r.t += dt; const t = r.t;
+  if (wasNeg && t >= 0) { say('Tapes up! They\'re away!'); SND.tapes(); }
+  for (let i = 0; i < n; i++) { r.d[i] = distAt(i, t); r.s[i] = t > 0 ? sAt(r.d[i]) : START_S - 16; }
+  if (t <= 0) return;
+  const fallen = i => r.fall && r.fall.i === i && t > r.fall.t;
+  if (r.replay && r.track.length) laneFromTrack(r, t);
+  else {
+    const tgt = rs.map((x, i) => {
+      const g = r.g[i], bi = bendInfo(r.s[i]);
+      let w = lerp(gateLane(x.gate), g.pref, smooth(t / 4));
+      w += bi.b * (-10 * Math.sin(Math.PI * bi.ph) + 16 * bi.ph * bi.ph);   // cut to the inside, drift wide on the exit
+      w += 2.5 * Math.sin(t * 0.6 + g.off);
+      if (t > r.T[i]) w = lerp(w, 50, smooth((t - r.T[i]) / 3));
+      if (fallen(i)) w = r.fall.k === 'F' ? lerp(w, TW - 9, smooth((t - r.fall.t) / 0.8)) : lerp(w, -26, smooth((t - r.fall.t - 0.5) / 3));
+      return w;
+    });
+    for (let it = 0; it < 3; it++) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      if (Math.abs(r.s[i] - r.s[j]) > 28) continue;
+      const dw = tgt[i] - tgt[j];
+      if (Math.abs(dw) >= 13) continue;
+      const sg = dw > 0 || (dw === 0 && i > j) ? 1 : -1, push = (13 - Math.abs(dw)) / 2;
+      if (fallen(i)) tgt[j] -= sg * push * 2; else if (fallen(j)) tgt[i] += sg * push * 2;
+      else { tgt[i] += sg * push; tgt[j] -= sg * push; }
+    }
+    for (let i = 0; i < n; i++) {
+      const w = fallen(i) ? tgt[i] : Math.max(5, Math.min(TW - 6, tgt[i]));
+      r.w[i] += (w - r.w[i]) * Math.min(1, dt * 3);
+    }
+    if (!r.replay) r.track.push([t, ...r.w]);
+  }
+  // Commentary
+  const run = [...r.d.keys()].filter(i => !fallen(i)).sort((a, b) => r.d[b] - r.d[a]);
+  const nm = run.map(i => rs[i].name), lead = run[0];
+  const MARKS = [
+    { d: FIRST_BEND, msg: () => `${nm[0]} makes the start and leads into the first bend${nm[1] ? ' from ' + nm[1] : ''}` },
+    { d: TL, msg: () => `End of lap one: ${nm[0]} leads${nm[1] ? ', ' + nm[1] + ' chasing' : ''}` },
+    { d: 2 * TL, msg: () => `Halfway. ${nm[0]} in front, two laps to go` },
+    { d: 3 * TL, msg: () => `Last lap! ${nm[0]} leads${nm[1] ? ' from ' + nm[1] : ''}…` },
+    { d: LAST_BEND, msg: () => `Into the final bend, ${nm[0]}…${nm[1] ? ' ' + nm[1] + ' trying everything!' : ''}` },
+  ];
+  if (r.fall && !r.fallCalled && t >= r.fall.t) {
+    r.fallCalled = true; r.lastCall = t;
+    const who = rs[r.fall.i].name;
+    say(r.fall.k === 'F' ? `${who} is down! He's clear of the racing line, so the referee lets it run.` : `Engine failure for ${who}! He pulls off onto the centre green.`);
+    SND.spike(0.6);
+  } else if (r.fired < MARKS.length && r.d[lead] >= MARKS[r.fired].d && r.d[lead] < DT) {
+    say(MARKS[r.fired].msg()); r.fired++; r.lastCall = t; r.leader = lead;
+    if (r.fired === 4) SND.spike(0.4);
+  } else if (lead !== r.leader && r.d[lead] < DT && t - r.lastCall > 2) {
+    if (r.leader >= 0) { say(`${nm[0]} is past ${rs[r.leader].name}! ${nm[0]} hits the front!`); SND.spike(0.5); }
+    r.lastCall = t; r.leader = lead;
+  }
+  const w0 = r.order[0];
+  if (!r.calledWin && t >= r.T[w0]) {
+    r.calledWin = true;
+    const a = rs[w0], gap = r.T[r.order[1]] - r.T[w0];
+    SND.flag(gap);
+    say(`Chequered flag! ${a.name} wins ${card.H.label.toLowerCase()}${gap < 0.15 ? ' by a wheel' : gap < 0.5 ? ' by a length' : ''}${r.T[w0] < S.record.t && !r.replay ? ' in a new track record!' : '!'}`);
+  }
+  const end = tEnd() + 1.5;
+  if (!r.settled && t >= end) settleHeat();
+  else if (r.replay && t >= end) { r.replay = false; renderResults(); renderScorecard(); }
+}
+
+// ── REPLAY ──
+function laneFromTrack(r, t) {
+  const tr = r.track;
+  while (r.ti < tr.length - 1 && tr[r.ti + 1][0] <= t) r.ti++;
+  const a = tr[r.ti], b = tr[Math.min(r.ti + 1, tr.length - 1)];
+  const k = b[0] > a[0] ? Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))) : 0;
+  for (let i = 0; i < r.w.length; i++) r.w[i] = lerp(a[i + 1], b[i + 1], k);
+}
+function startReplay() {
+  if ((phase !== 'result' && phase !== 'history' && phase !== 'done') || !race || race.replay || !race.T) return;
+  Object.assign(race, { t: -3.2, d: race.d.map(() => 0), w: card.riders.map(x => gateLane(x.gate)), s: race.d.map(() => START_S - 16), fired: 0, leader: -1, lastCall: -9, calledWin: false, fallCalled: false, replay: true, ti: 0 });
+  SND.engOn(card.riders.length);
+  say(`${card.H.label} replay. Under starter's orders…`);
+  renderResults(); renderScorecard();
+  if (cam.follow) cv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+const slowMo = () => race && race.replay && race.T && race.t > race.T[race.order[0]] - 1.6 && race.t < race.T[race.order[0]] + 0.5;
+// Watch an earlier heat of this meeting again (kept in memory for this visit only)
+function watchHeat(hi) {
+  if (phase === 'running' || (race && race.replay)) return;
+  const rec = M.heats[hi];
+  if (!rec || !rec.run) return;
+  if (!held) held = { card, race, phase, comm: $('comm').textContent };
+  card = buildCard({ label: rec.label, L: rec.L, final: rec.final, runoff: rec.runoff, tac: rec.tac, nom: rec.nom }, rec.p, rec);
+  race = { ...rec.run, d: rec.L.map(() => 0), w: rec.L.map(l => gateLane(l.gate)), s: rec.L.map(() => START_S - 16), settled: true, track: rec.run.track };
+  phase = 'history';
+  document.body.classList.add('watching');
+  renderAll();
+  startReplay();
+}
+function leaveHistory() {
+  if (!held) return;
+  ({ card, race, phase } = held);
+  $('comm').textContent = held.comm;
+  held = null;
+  document.body.classList.remove('watching');
+  renderAll();
+}
+
+// ── BETS ──
+const betCost = b => b.stake * (b.lines ? b.lines.length : 1);
+const slipCost = () => slip.reduce((a, b) => a + betCost(b), 0);
+const lineProb = line => lineProbP(line, card.riders.map(r => r.p));
+const lineOdds = line => 1 / lineProb(line);
+const stakeVal = () => Math.floor(+$('stake').value * 100) / 100;
+const avail = () => S.bank - (phase === 'betting' ? slipCost() : 0);
+function fcLines() {
+  const n = FC.type === 'fc' ? 2 : 3, out = [];
+  if (n > card.riders.length) return out;
+  const rows = FC.any ? Array(n).fill(FC.sel[0]) : FC.sel.slice(0, n);
+  const walk = (k, line) => {
+    if (k === n) { out.push(line); return; }
+    rows[k].forEach((on, d) => { if (on && !line.includes(d)) walk(k + 1, [...line, d]); });
+  };
+  walk(0, []);
+  return out;
+}
+function fcName(b) {
+  const nm = b.type === 'fc' ? 'forecast' : 'tricast', L = b.lines.length;
+  if (L === 1) return 'Straight ' + nm;
+  if (b.any && b.type === 'fc' && L === 2) return 'Reverse forecast';
+  return 'Combination ' + nm + ` (${L} lines)`;
+}
+const helsOf = ds => ds.map(d => card.riders[d].helmet).join('-');
+function fcDesc(b) {
+  if (b.lines.length === 1) return helsOf(b.lines[0]);
+  if (b.any) return [...new Set(b.lines.flat())].sort((x, y) => x - y).map(d => card.riders[d].helmet).join(', ') + ' any order';
+  return b.rows.map((r, k) => ORD[k] + ': ' + r.map(d => card.riders[d].helmet).join(',')).join(' · ');
+}
+function noFunds() { say(`Not enough in the bank for that. You have ${money(avail())} left to bet.`); }
+function addFC() {
+  if (phase !== 'betting') return;
+  const lines = fcLines(), stake = stakeVal();
+  if (!lines.length || !(stake > 0)) return;
+  if (slipCost() + stake * lines.length > S.bank + 1e-9) return noFunds();
+  const n = FC.type === 'fc' ? 2 : 3;
+  const rows = FC.sel.slice(0, FC.any ? 1 : n).map(r => r.map((on, d) => on ? d : -1).filter(d => d >= 0));
+  slip.push({ type: FC.type, any: FC.any, rows, lines, stake });
+  SND.click(); clearFC(); renderFC(); renderSlip(); renderHeader();
+}
+function addBet(i, type) {
+  if (phase !== 'betting') return;
+  const stake = stakeVal();
+  if (!(stake > 0)) return;
+  if (slipCost() + stake > S.bank + 1e-9) return noFunds();
+  const ex = slip.find(b => b.i === i && b.type === type);
+  if (ex) ex.stake += stake; else slip.push({ i, type, stake });
+  SND.click(); renderSlip(); renderHeader();
+}
+function addHS(k) {
+  if (phase !== 'betting' || !card.hs) return;
+  const stake = stakeVal(), o = card.hs.find(x => x.k === k);
+  if (!(stake > 0) || !o) return;
+  if (slipCost() + stake > S.bank + 1e-9) return noFunds();
+  const ex = slip.find(b => b.hs === k);
+  if (ex) ex.stake += stake; else slip.push({ hs: k, stake, odds: o.odds });
+  SND.click(); renderSlip(); renderHeader();
+}
+function heatScoreKey(rs, order) {
+  let h = 0, a = 0;
+  order.forEach((k, pos) => { const v = PTS[pos] * (rs[k].mult || 1); if (rs[k].side === 'H') h += v; else a += v; });
+  return h + '-' + a;
+}
+function settleHeat() {
+  const r = race, rs = card.riders, H = card.H;
+  r.settled = true; phase = 'result';
+  applyHeat(M, M.st, H, r.order);
+  const hsKey = card.hs ? heatScoreKey(rs, r.order) : null;
+  let staked = 0, returned = 0;
+  settledBets = slip.map(b => {
+    let ret = 0;
+    if (b.lines) { const top = r.order.slice(0, b.lines[0].length), hit = b.lines.find(l => l.every((d, k) => d === top[k])); if (hit) ret = b.stake * lineOdds(hit); }
+    else if (b.hs) { if (b.hs === hsKey) ret = b.stake * b.odds; }
+    else { const x = rs[b.i], p = r.pos[b.i]; if (b.type === 'win' && p === 1) ret = b.stake * x.odds; if (b.type === 'top2' && p <= 2) ret = b.stake * x.odds2; }
+    const cost = betCost(b);
+    staked += cost; returned += ret;
+    if (b.i !== undefined) { const id = rs[b.i].id, y = M.you[id] || (M.you[id] = { s: 0, r: 0 }); y.s += cost; y.r += ret; }
+    return { ...b, ret, cost, pos: b.i !== undefined ? r.pos[b.i] : 0 };
+  });
+  S.bank += returned;
+  M.staked += staked; M.returned += returned;
+  S.stats.heats++; S.stats.bets += slip.length; S.stats.staked += staked; S.stats.returned += returned;
+  S.stats.winners += settledBets.filter(b => b.ret > 0).length;
+  const w = rs[r.order[0]], time = r.T[r.order[0]];
+  const rec = { label: H.label, L: H.L, p: rs.map(x => x.p), order: r.order, final: H.final, runoff: H.runoff, nom: H.nom, tac: H.tac,
+    fall: r.fall ? { i: r.fall.i, k: r.fall.k } : null, time: +time.toFixed(2), score: { ...M.st.score }, hs: hsKey, staked, returned,
+    run: { T: r.T, v: r.v, g: r.g, order: r.order, pos: r.pos, fall: r.fall, track: r.instant ? [] : r.track } };
+  M.heats.push(rec); card.rec = rec; card.idx = M.heats.length - 1;
+  let rec2 = '';
+  if (time < S.record.t) { S.record = { t: +time.toFixed(2), name: w.name, id: w.id, meet: M.no }; rec2 = ` New track record: ${time.toFixed(2)}!`; }
+  S.bankHist.push(Math.round(S.bank * 100) / 100); if (S.bankHist.length > 400) S.bankHist.shift();
+  save();
+  SND.settled(staked, returned);
+  let m = `${w.name} wins ${H.label.toLowerCase()} in ${time.toFixed(2)}.${rec2}`;
+  if (H.runoff) m = `${w.name} wins the run-off, and ${TEAM[w.team].short} win the tie!`;
+  else if (H.final) m = `${w.name} wins the final and the ${M.label}!`;
+  else if (M.kind === 'team') m += ` Heat ${hsKey.replace('-', '–')}, ${TEAM[M.home].short} ${M.st.score.H}, ${TEAM[M.away].short} ${M.st.score.A}.`;
+  say(m);
+  ensurePrices();
+  renderAll();
+}
+// Outrights: the stake leaves the bank at once, at the price shown.
+function addOut(mk, k, label, odds, extra) {
+  if (!M || M.done || (phase !== 'betting' && phase !== 'result')) return;
+  const stake = stakeVal();
+  if (!(stake > 0) || !(odds > 1)) return;
+  if (stake > avail() + 1e-9) return noFunds();
+  S.bank -= stake; M.staked += stake; S.stats.staked += stake; S.stats.bets++;
+  M.out.push({ mk, k, label, odds, stake, at: M.st.idx, ...extra });
+  SND.click(); save();
+  renderHeader(); renderOut(); renderHistory();
+}
+
+// ── MEETING END ──
+function standings() {
+  return Object.entries(S.season.table).map(([id, t]) => ({ id, ...t })).sort((a, b) => b.Pts - a.Pts || (b.F - b.A) - (a.F - a.A) || b.F - a.F);
+}
+function addResult(h, a, hs, as) {
+  const T = S.season.table;
+  for (const [id, f, ag] of [[h, hs, as], [a, as, hs]]) {
+    const t = T[id]; t.P++; t.F += f; t.A += ag;
+    if (f > ag) { t.W++; t.Pts += 2; } else if (f === ag) { t.D++; t.Pts += 1; } else t.L++;
+  }
+}
+function addBonus(x, y, ax, ay) { const T = S.season.table; if (ax > ay) { T[x].BP++; T[x].Pts++; } else if (ay > ax) { T[y].BP++; T[y].Pts++; } }
+function finishMeeting() {
+  const o = outcome(M, M.st), lines = [];
+  // outright bets
+  let ret = 0;
+  M.out.forEach(b => {
+    b.ret = b.stake * b.odds * betFactor(b.mk, b.k, o);
+    ret += b.ret;
+    if (b.rider) { const y = M.you[b.rider] || (M.you[b.rider] = { s: 0, r: 0 }); y.s += b.stake; y.r += b.ret; }
+  });
+  S.bank += ret; M.returned += ret; S.stats.returned += ret; S.stats.winners += M.out.filter(b => b.ret > 0).length;
+  recordMeeting(M, M.no, M.you);
+  const se = S.season, opp = M.away;
+  if (M.comp === 'league') {
+    se.hosted.push(opp);
+    const rev = simMeeting(opp, HOME, 'league', M.no);
+    addResult(HOME, opp, o.H, o.A); addResult(opp, HOME, rev.H, rev.A); addBonus(HOME, opp, o.H + rev.A, o.A + rev.H);
+    const res = [{ h: HOME, a: opp, hs: o.H, as: o.A }, { h: opp, a: HOME, hs: rev.H, as: rev.A }];
+    const others = shuffle(CH_OPP.filter(t => t !== opp));
+    for (let k = 0; k + 1 < others.length; k += 2) {
+      const x = others[k], y = others[k + 1], r1 = simMeeting(x, y, 'league', M.no), r2 = simMeeting(y, x, 'league', M.no);
+      addResult(x, y, r1.H, r1.A); addResult(y, x, r2.H, r2.A); addBonus(x, y, r1.H + r2.A, r1.A + r2.H);
+      res.push({ h: x, a: y, hs: r1.H, as: r1.A }, { h: y, a: x, hs: r2.H, as: r2.A });
+    }
+    se.last = res;
+    lines.push(`Return fixture: ${TEAM[opp].short} ${rev.H}, Glasgow ${rev.A}. Aggregate ${o.H + rev.A}-${o.A + rev.H}${o.H + rev.A > o.A + rev.H ? ', bonus point to Glasgow' : o.H + rev.A < o.A + rev.H ? `, bonus point to ${TEAM[opp].short}` : ''}.`);
+    const pos = standings().findIndex(r => r.id === HOME) + 1;
+    lines.push(`Glasgow are ${ordinal(pos)} in the SGB Championship.`);
+    if (se.hosted.length === CH_OPP.length) {
+      const champ = standings()[0];
+      lines.push(`That's the league season done: ${TEAM[champ.id].name} are champions${champ.id === HOME ? '! 🏆' : '.'}`);
+      if (champ.id === HOME) S.trophies.push(`Season ${se.no}: SGB Championship`);
+    }
+  } else if (M.comp === 'cup') {
+    if (o.qual === 'H') {
+      se.cup.beaten.push(opp);
+      if (se.cup.round === 2) { se.cup.won = true; S.trophies.push(`Season ${se.no}: Knockout Cup`); lines.push('Glasgow win the Knockout Cup! 🏆'); }
+      else { se.cup.round++; lines.push(`Glasgow go through to the ${CUP_ROUNDS[se.cup.round].toLowerCase()}.`); }
+    } else { se.cup.out = true; lines.push(`Glasgow are out of the cup, beaten in the ${CUP_ROUNDS[se.cup.round].toLowerCase()}.`); }
+  } else if (M.comp === 'scot') {
+    se.scot = o.qual === 'H' ? 'Glasgow won' : `${TEAM[opp].short} won`;
+    if (o.qual === 'H') { S.trophies.push(`Season ${se.no}: Scottish Cup`); lines.push('The Scottish Cup stays in Glasgow! 🏆'); }
+    else lines.push(`${TEAM[opp].name} take the Scottish Cup.`);
+  } else if (M.comp === 'open') {
+    const w = RID(o.winner);
+    if (w.team === HOME) S.trophies.push(`Season ${se.no}: Scottish Open, ${w.name}`);
+  }
+  M.done = true; M.lines = lines; M.outRet = ret;
+  const resTxt = M.kind === 'open' ? `Won by ${RID(o.winner).name}` : `${o.H > o.A ? 'W' : o.H < o.A ? 'L' : 'D'} ${o.H}-${o.A}${M.leg1 ? ` (agg ${o.aggH}-${o.aggA}${o.qual === 'H' ? ', through' : ', out'})` : ''}`;
+  S.history.unshift({ no: M.no, comp: M.comp, opp: M.away, res: resTxt, staked: M.staked, returned: M.returned });
+  S.history = S.history.slice(0, 60);
+  S.bankHist.push(Math.round(S.bank * 100) / 100);
+  S.meetNo++;
+  phase = 'done';
+  save();
+  SND.settled(M.out.reduce((a, b) => a + b.stake, 0), ret);
+  if (M.kind === 'open') say(`${RID(o.winner).name} (${TEAM[RID(o.winner).team].short}) is the ${M.label} champion!`);
+  else say(`Final score: ${TEAM[M.home].short} ${o.H}, ${TEAM[M.away].short} ${o.A}. ${o.H > o.A ? 'The Tigers win!' : o.H < o.A ? `${TEAM[M.away].short} take the points.` : 'A draw!'}${M.leg1 ? ` On aggregate ${o.aggH}-${o.aggA}${o.qual === 'H' ? ', Glasgow are through!' : ', Glasgow are out.'}` : ''}`);
+  renderAll();
+}
+function toSetup() {
+  if (phase !== 'done') return;
+  M = S.M = null; card = null; race = null; phase = 'setup'; slip = [];
+  save();
+  say('Choose the next meeting.');
+  renderAll();
+}
+
+// ── RENDER: DOM ──
+function say(m) { $('comm').textContent = m; }
+const badge = h => `<span class="hel h${h}">${h}</span>`;
+const rlink = (id, short) => { const r = RID(id); return r ? `<a class="dlink" data-rider="${r.id}">${short ? initName(r.name) : r.name}</a>` : '?'; };
+const tlink = (id, full) => `<a class="dlink" data-team="${id}">${full ? TEAM[id].name : TEAM[id].short}</a>`;
+const surname = n => n.split(' ').slice(1).join(' ');
+const initName = n => n[0] + '. ' + surname(n);   // "H. Pickering": surnames can repeat across teams
+const signed = n => (n >= 0 ? '+' : '') + money(n);
+function renderHeader() {
+  $('bank').textContent = money(avail());
+  const pl = S.bank - BASE;
+  $('pl').textContent = signed(pl);
+  $('pl').className = pl >= 0 ? 'pos' : 'neg';
+}
+function meetingToday(id) {
+  if (!M) return '';
+  const rides = rideList(M, id);
+  return rides.length ? rides.map(cellTxt).join(',') : '';
+}
+function renderCard() {
+  const show = !!card && phase !== 'setup' && phase !== 'done';
+  $('heatPanel').hidden = !show;
+  if (!show) return;
+  const H = card.H;
+  $('raceTitle').innerHTML = `${H.label}${H.nom ? ' · nominated' : ''}${H.final ? ' · Scottish Open' : ''} <small style="color:var(--mute);font-weight:600">${LAPS} laps · ${METRES}m</small>`;
+  const book = card.riders.reduce((a, d) => a + 1 / d.odds, 0) * 100;
+  $('book').textContent = `Book ${book.toFixed(2)}% ✓ fair`;
+  const dis = phase !== 'betting' ? 'disabled' : '', n = card.riders.length;
+  $('card').innerHTML = card.riders.map((d, i) => {
+    const rd = RID(d.id), today = phase !== 'history' ? meetingToday(d.id) : '';
+    return `<div class="row">${badge(d.helmet)}
+      <div class="dinfo"><b>${rlink(d.id)}${d.fav ? '<span class="fav">FAV</span>' : ''}${d.mult === 2 ? '<span class="trtag">TR ×2</span>' : ''}</b>
+        <small>${tlink(d.team)} · gate ${d.gate} · ${STYLES[rd.style]} · avg ${cmaOf(rd).toFixed(2)}${today ? ' · today ' + today : ''}</small></div>
+      <div class="odds"><b>${d.odds.toFixed(2)}</b><small>≈${nearestFrac(d.odds)} · ${(d.p * 100).toFixed(1)}%${n > 2 ? `<br>top 2 ${d.odds2.toFixed(2)}` : ''}</small></div>
+      <div class="btns"><button data-bet="win" data-i="${i}" ${dis}>Win</button>${n > 2 ? `<button data-bet="top2" data-i="${i}" ${dis}>Top 2</button>` : ''}</div>
+    </div>`;
+  }).join('');
+}
+function betLine(b, settled) {
+  const rs = card.riders, res = settled ? `<b class="${b.ret > 0 ? 'pos' : 'neg'}">${b.ret > 0 ? money(b.ret) : 'lost'}</b>` : '';
+  if (b.lines) {
+    const os = b.lines.map(lineOdds), lo = Math.min(...os), hi = Math.max(...os);
+    const pays = settled ? `result ${helsOf(race.order.slice(0, b.lines[0].length))}` : b.lines.length === 1 ? `@ ${lo.toFixed(2)} · returns ${money(b.stake * lo)}`
+      : `${b.lines.length} × ${money(b.stake)} = ${money(betCost(b))} · returns ${money(b.stake * lo)}–${money(b.stake * hi)}`;
+    return `<span class="tag">${b.type.toUpperCase()}</span><div class="bx"><b>${fcName(b)}</b><small>${fcDesc(b)} · ${settled ? money(b.stake) + (b.lines.length > 1 ? ' a line · ' : ' · ') : ''}${pays}</small></div>${res}`;
+  }
+  if (b.hs) {
+    const [h, a] = b.hs.split('-');
+    return `<span class="tag h">HS</span><div class="bx"><b>Heat score ${h}–${a}</b><small>${TEAM[M.home].short} ${h}, ${TEAM[M.away].short} ${a} · ${money(b.stake)} @ ${b.odds.toFixed(2)}${settled ? ' · result ' + (card.rec ? card.rec.hs : '') : ' · returns ' + money(b.stake * b.odds)}</small></div>${res}`;
+  }
+  const g = rs[b.i], o = b.type === 'win' ? g.odds : g.odds2;
+  return `${badge(g.helmet)}<div class="bx"><b>${g.name}</b><small>${b.type === 'win' ? 'Win' : 'Top 2'} ${money(b.stake)} @ ${o.toFixed(2)}${settled ? ' · finished ' + ORD[b.pos - 1] : ' · returns ' + money(b.stake * o)}</small></div>${res}`;
+}
+function renderSlip() {
+  const show = !!card && phase !== 'setup' && phase !== 'done';
+  $('slipPanel').hidden = !show;
+  if (!show) return;
+  if (phase === 'history') { $('slip').innerHTML = '<div class="empty">Watching an earlier heat.</div>'; return; }
+  if (phase === 'result' && settledBets) {
+    const st = settledBets.reduce((a, b) => a + b.cost, 0), rt = settledBets.reduce((a, b) => a + b.ret, 0);
+    $('slip').innerHTML = (settledBets.length ? settledBets.map(b => `<div class="bet">${betLine(b, true)}</div>`).join('') : '<div class="empty">No heat bets on that one.</div>') +
+      `<div class="tot"><span>Staked ${money(st)} · Returned ${money(rt)}</span><span class="${rt - st >= 0 ? 'pos' : 'neg'}">${signed(rt - st)}</span></div>
+       <div class="runrow"><span></span>${nextBtn()}</div>`;
+    return;
+  }
+  const running = phase === 'running';
+  $('slip').innerHTML = (slip.length ? slip.map((b, k) => `<div class="bet">${betLine(b, false)}${running ? '' : `<button class="x" data-rm="${k}">✕</button>`}</div>`).join('')
+    : `<div class="empty">${running ? 'No heat bets. Just watching this one.' : 'Tap Win or Top 2 on a rider, a heat score, or build a forecast.'}</div>`) +
+    `<div class="tot"><span>Total stake</span><span>${money(slipCost())}</span></div>
+     <div class="runrow">
+       <label>Speed <select id="speed"><option value="1">1× (real time)</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+       <span style="display:flex;gap:6px"><button id="instant" ${running ? 'disabled' : ''} title="Skip the race and go straight to the result">Result only ⏭</button>
+       <button class="go" id="run" ${running ? 'disabled' : ''}>${running ? 'Racing…' : slip.length ? 'Bet & race ▶' : 'Race ▶'}</button></span>
+     </div>`;
+  $('speed').value = String(speed);
+  $('speed').onchange = e => speed = +e.target.value;
+  $('run').onclick = () => startHeat(false);
+  $('instant').onclick = () => startHeat(true);
+}
+const meetingOver = () => M && !heatLineup(M, M.st);
+const nextBtn = () => meetingOver() ? '<button class="go" data-finish>Meeting result ▶</button>' : '<button class="go" data-next>Next heat ▶</button>';
+function renderHS() {
+  const show = !!card && card.hs && phase !== 'setup' && phase !== 'done';
+  $('hsPanel').hidden = !show;
+  if (!show) return;
+  const dis = phase !== 'betting' ? 'disabled' : '', h = TEAM[M.home].short, a = TEAM[M.away].short;
+  $('hs').innerHTML = `<div class="hsgrid">${card.hs.map(x => { const [p, q] = x.k.split('-'); return `<button data-hs="${x.k}" ${dis}><small>${x.d > 0 ? h : x.d < 0 ? a : 'Shared'}</small><b>${p}–${q}</b><small>${x.odds.toFixed(2)} · ${(x.p * 100).toFixed(1)}%</small></button>`; }).join('')}</div>`;
+}
+function renderFC() {
+  const show = !!card && phase !== 'setup' && phase !== 'done';
+  $('fcPanel').hidden = !show;
+  if (!show) return;
+  const nR = card.riders.length;
+  if (nR < 3 && FC.type === 'tc') FC.type = 'fc';
+  const n = FC.type === 'fc' ? 2 : 3, rows = FC.any ? 1 : n, dis = phase !== 'betting' ? 'disabled' : '';
+  document.querySelectorAll('[data-fct]').forEach(b => { b.classList.toggle('on', b.dataset.fct === FC.type); b.disabled = b.dataset.fct === 'tc' && nR < 3; });
+  $('anyOrder').checked = FC.any; $('anyOrder').disabled = !!dis;
+  let h = '<div class="lbl"></div>' + card.riders.map(d => `<div class="hd">${badge(d.helmet)}</div>`).join('');
+  for (let k = 0; k < rows; k++) {
+    h += `<div class="lbl">${FC.any ? 'Any' : ORD[k]}</div>` +
+      card.riders.map((d, i) => `<button class="cell${FC.sel[k][i] ? ' on' : ''}" data-cell="${k},${i}" ${dis}>${d.helmet}</button>`).join('');
+  }
+  $('fcGrid').innerHTML = `<div class="fcgrid" style="grid-template-columns:44px repeat(${nR},minmax(0,1fr))">${h}</div>`;
+  const lines = fcLines(), stake = Math.max(0, +$('stake').value || 0);
+  let info;
+  if (!lines.length) info = FC.any ? `Pick at least ${n} riders.` : `Pick a rider for each of the ${n} places.`;
+  else {
+    const os = lines.map(lineOdds), lo = Math.min(...os), hi = Math.max(...os);
+    info = lines.length === 1
+      ? `${helsOf(lines[0])} pays <b>${lo.toFixed(2)}</b> (${(100 / lo).toFixed(2)}% chance) · ${money(stake)} returns ${money(stake * lo)}`
+      : `${lines.length} lines × ${money(stake)} = <b>${money(stake * lines.length)}</b> · pays ${lo.toFixed(2)}–${hi.toFixed(2)} on the winning line · ${(lines.reduce((a, l) => a + lineProb(l), 0) * 100).toFixed(1)}% chance to land`;
+  }
+  $('fcInfo').innerHTML = `<div>${info}</div><div class="runrow" style="margin-top:8px"><button data-fcclear ${dis}>Clear</button>
+    <button class="go" data-fcadd ${dis || !lines.length ? 'disabled' : ''}>Add to slip</button></div>`;
+}
+function outTabs() { return M.kind === 'open' ? [['win', 'Winner'], ['fin', 'Final'], ['top', 'Top scorer'], ['pts', 'Rider points']] : [['res', 'Match'], ['top', 'Top scorer'], ['pts', 'Rider points']]; }
+function renderOut() {
+  const show = !!M && !M.done && phase !== 'setup';
+  $('outPanel').hidden = !show;
+  if (!show) return;
+  ensurePrices();
+  const tabs = outTabs();
+  if (!outTab || !tabs.some(t => t[0] === outTab)) outTab = tabs[0][0];
+  const open = (phase === 'betting' || phase === 'result') && !(race && race.replay);
+  $('outSub').textContent = M.st.idx ? `after ${M.heats.filter(h => !h.final && !h.runoff).length} heats` : 'before heat 1';
+  $('outTabs').innerHTML = `<div class="seg" style="margin-bottom:8px">${tabs.map(([k, l]) => `<button data-otab="${k}" class="${outTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const px = M._px, dis = open ? '' : 'disabled';
+  const row = (mk, s, extra) => `<div class="mrow"><div class="dinfo">${s.rider ? rlink(s.rider) + ` <small>${tlink(RID(s.rider).team)} · ${M.st.pts[s.rider].p} pts</small>` : `<b>${esc(s.label)}</b>`}</div>
+    <span class="pc">${(s.p * 100).toFixed(1)}%</span><span class="od">${s.p > 0.004 && s.p < 0.996 ? (1 / s.p).toFixed(2) : '–'}</span>
+    <button data-out="${mk}|${s.k}" ${dis || !(s.p > 0.004 && s.p < 0.996) ? 'disabled' : ''}>Back</button></div>`;
+  let h = '';
+  if (outTab === 'pts') {
+    const ids = mIds(M).filter(id => px.lines[id]);
+    h = ids.length ? `<div class="note" style="margin:0 0 4px">Over or under each rider's points line for the meeting (bonus points don't count).</div>` + ids.map(id => {
+      const L = px.lines[id], oO = 1 / L.pO, oU = 1 / (1 - L.pO);
+      return `<div class="ourow"><div class="dinfo">${rlink(id)} <small>${tlink(RID(id).team)} · ${M.st.pts[id].p} so far</small></div>
+        <button data-ou="${id}|${L.line}|o" ${dis}>Over ${L.line} · ${oO.toFixed(2)}</button><button data-ou="${id}|${L.line}|u" ${dis}>Under ${L.line} · ${oU.toFixed(2)}</button></div>`;
+    }).join('') : '<div class="empty">No points lines left: the riders are done.</div>';
+  } else {
+    const mks = px.mk.filter(m => outTab === 'res' ? ['res', 'qual', 'mar'].includes(m.id) : m.id === outTab);
+    h = mks.map(m => {
+      let sels = m.sels;
+      if (m.id === 'top' || m.id === 'win' || m.id === 'fin') sels = [...sels].sort((a, b) => b.p - a.p).filter(s => s.p > 0.0005);
+      return `<h3 style="margin-top:10px">${m.name}</h3>${sels.map(s => row(m.id, s)).join('') || '<div class="empty">Settled.</div>'}`;
+    }).join('');
+  }
+  const mine = M.out.length ? `<h3 style="margin-top:12px">Your outright bets</h3>` + M.out.map(b => `<div class="bet"><span class="tag o">${b.mk.toUpperCase()}</span><div class="bx"><b>${esc(b.label)}</b>
+      <small>${money(b.stake)} @ ${b.odds.toFixed(2)} · struck ${b.at ? 'after heat ' + b.at : 'before heat 1'} · returns ${money(b.stake * b.odds)}</small></div></div>`).join('') : '';
+  $('out').innerHTML = h + mine;
+}
+function outLabel(mk, k) {
+  const m = M._px.mk.find(x => x.id === mk), s = m && m.sels.find(x => x.k === k);
+  return (mk === 'top' ? 'Top scorer: ' : mk === 'win' ? 'To win the meeting: ' : mk === 'fin' ? 'To make the final: ' : mk === 'mar' ? 'Margin: ' : mk === 'qual' ? 'To win the tie: ' : '') + (s ? s.label : k);
+}
+function resultTable() {
+  const r = race, rs = card.riders, w = r.T[r.order[0]];
+  return `<table><tr><th>Pos</th><th>Rider</th><th>Team</th><th class="r">${card.H.runoff || card.H.final ? '' : 'Pts'}</th><th class="r">Time</th><th class="r">SP</th></tr>` +
+    r.order.map((i, k) => {
+      const x = rs[i], f = r.fall && r.fall.i === i;
+      const pts = card.H.runoff || card.H.final ? '' : PTS[k] * (x.mult || 1) + (x.mult === 2 ? ' <span class="trtag">TR</span>' : '') + (x.side && (k === 1 || k === 2) && rs[r.order[k - 1]].side === x.side ? "'" : '');
+      return `<tr><td>${f ? (r.fall.k === 'F' ? 'Fell' : 'Ret') : ORD[k]}</td><td>${badge(x.helmet)} ${rlink(x.id)}</td><td>${tlink(x.team)}</td><td class="r">${pts}</td>
+      <td class="r">${f ? '–' : k ? '+' + (r.T[i] - w).toFixed(2) : w.toFixed(2)}</td><td class="r">${nearestFrac(x.odds)} (${x.odds.toFixed(2)})</td></tr>`;
+    }).join('') + '</table>';
+}
+function renderResults() {
+  const el = $('results');
+  if (phase === 'done') return renderSummary();
+  if ((phase !== 'result' && phase !== 'history') || !race || !race.T) { el.hidden = true; return; }
+  el.hidden = false;
+  const r = race, rec = card.rec, H = card.H;
+  const score = M.kind === 'team' && !H.runoff && rec ? `<div class="div" style="margin-top:8px;font-size:13.5px">Heat <b>${rec.hs.replace('-', '–')}</b> · ${TEAM[M.home].short} <b>${rec.score.H}</b>, ${TEAM[M.away].short} <b>${rec.score.A}</b>${M.leg1 ? ` · aggregate ${M.leg1.H + rec.score.H}–${M.leg1.A + rec.score.A}` : ''}</div>` : '';
+  el.innerHTML = `<h3>${phase === 'history' ? 'Earlier heat' : 'Result'} · ${H.label}</h3>${resultTable()}${score}
+    <div class="note">Forecast ${helsOf(r.order.slice(0, 2))} paid <b>${lineOdds(r.order.slice(0, 2)).toFixed(2)}</b>${card.riders.length > 2 ? ` · Tricast ${helsOf(r.order.slice(0, 3))} paid <b>${lineOdds(r.order.slice(0, 3)).toFixed(2)}</b>` : ''} (fair odds per £1)</div>
+    <div class="runrow" style="margin-top:10px"><span></span><span style="display:flex;gap:8px">
+      ${r.track && r.track.length ? `<button data-replay ${r.replay ? 'disabled' : ''}>${r.replay ? 'Replaying…' : '↺ Replay'}</button>` : ''}
+      ${phase === 'history' ? `<button class="go" data-back>Back ▶</button>` : nextBtn()}</span></div>`;
+}
+function renderSummary() {
+  const el = $('results'); el.hidden = false;
+  const o = outcome(M, M.st);
+  let h;
+  if (M.kind === 'open') {
+    const f = o.finalists;
+    h = `<h3>${M.label} · result</h3><div class="big">🏆 <span class="v">${RID(o.winner).name}</span></div>
+      <div class="note" style="margin-top:0">${tlink(RID(o.winner).team, true)} · final: ${f.map((id, k) => ORD[k] + ' ' + rlink(id)).join(', ')}</div>`;
+  } else {
+    h = `<h3>${M.label} · final score</h3><div class="big">${TEAM[M.home].short} <span class="v">${o.H}</span> – <span class="v">${o.A}</span> ${TEAM[M.away].short}</div>
+      ${M.leg1 ? `<div class="note" style="margin-top:0">First leg ${TEAM[M.away].short} ${M.leg1.A}, Glasgow ${M.leg1.H} · aggregate <b>${o.aggH}–${o.aggA}</b>${M.st.runoff ? ' · decided by a run-off' : ''}</div>` : ''}`;
+    h += ['H', 'A'].map(X => { const t = topOf(M, M.st, X)[0], e = M.st.pts[t]; return `<div class="note">${TEAM[X === 'H' ? M.home : M.away].short} top scorer: ${rlink(t)} ${e.p}${e.b ? '+' + e.b : ''}</div>`; }).join('');
+  }
+  if (M.lines && M.lines.length) h += `<div class="oncard">${M.lines.join('<br>')}</div>`;
+  if (M.out.length) h += '<h3 style="margin-top:12px">Outright bets</h3>' + M.out.map(b => `<div class="bet"><span class="tag o">${b.mk.toUpperCase()}</span><div class="bx"><b>${esc(b.label)}</b>
+      <small>${money(b.stake)} @ ${b.odds.toFixed(2)}${b.ret > 0 && b.ret < b.stake * b.odds - 0.005 ? ' · dead heat' : ''}</small></div><b class="${b.ret > 0 ? 'pos' : 'neg'}">${b.ret > 0 ? money(b.ret) : 'lost'}</b></div>`).join('');
+  h += `<div class="tot"><span>Meeting: staked ${money(M.staked)} · returned ${money(M.returned)}</span><span class="${M.returned - M.staked >= 0 ? 'pos' : 'neg'}">${signed(M.returned - M.staked)}</span></div>
+    <div class="runrow"><span>${card && race && race.T && race.track && race.track.length ? `<button data-replay ${race.replay ? 'disabled' : ''}>↺ Replay last heat</button>` : ''}</span><button class="go" data-setup>Next meeting ▶</button></div>`;
+  el.innerHTML = h;
+}
+function renderScorecard() {
+  const show = !!M;
+  $('scorePanel').hidden = !show;
+  if (!show) return;
+  const busy = phase === 'running' || (race && race.replay);
+  $('scTitle').textContent = `Programme · ${M.label}${M.kind === 'team' ? ` · ${TEAM[M.home].short} v ${TEAM[M.away].short}` : ''}`;
+  let h = '';
+  const nowIds = card && phase !== 'history' ? new Set(card.riders.map(r => r.id)) : new Set();
+  const tr = (id, no) => {
+    const e = M.st.pts[id], rides = rideList(M, id);
+    return `<tr${nowIds.has(id) && (phase === 'betting' || phase === 'running') ? ' style="background:#3a2a0c"' : ''}>${no ? `<td>${no}</td>` : ''}<td>${rlink(id)}${M.kind === 'open' ? ` <small style="color:var(--mute)">${TEAM[RID(id).team].short}</small>` : ''}</td>
+      <td class="rides">${rides.map(cellTxt).join(' ') || '–'}</td><td class="r"><b>${e.p}</b>${e.b ? '+' + e.b : ''}</td></tr>`;
+  };
+  if (M.kind === 'team') {
+    h = ['H', 'A'].map(X => `<h3 style="margin-top:8px">${TEAM[X === 'H' ? M.home : M.away].name} <span style="float:right;color:var(--accent)">${M.st.score[X]}</span></h3>
+      <div class="tscroll"><table class="sc"><tr><th>No</th><th>Rider</th><th>Rides</th><th class="r">Pts</th></tr>${M.sides[X].map((id, k) => tr(id, k + 1)).join('')}</table></div>`).join('');
+  } else {
+    h = `<div class="tscroll"><table class="sc"><tr><th>Rider</th><th>Rides</th><th class="r">Pts</th></tr>${openRank(M, M.st).map(id => tr(id)).join('')}</table></div>`;
+  }
+  h += `<h3 style="margin-top:12px">Heat by heat</h3>` + (M.heats.length ? `<div class="tscroll"><table><tr><th>Heat</th><th>Order</th><th class="r">Time</th>${M.kind === 'team' ? '<th class="r">Heat</th><th class="r">Score</th>' : ''}<th class="r">You</th><th></th></tr>` +
+    M.heats.map((x, hi) => `<tr><td>${x.label.replace('Heat ', '')}${x.tac ? ' <span class="trtag">TR</span>' : ''}</td>
+      <td>${x.order.map(k => `<span style="white-space:nowrap">${badge(x.L[k].helmet)} ${x.fall && x.fall.i === k ? '<s>' : ''}${rlink(x.L[k].id, true)}${x.fall && x.fall.i === k ? '</s>' : ''}</span>`).join(' ')}</td>
+      <td class="r">${x.time.toFixed(2)}</td>${M.kind === 'team' ? `<td class="r">${x.hs ? x.hs.replace('-', '–') : ''}</td><td class="r">${x.score ? x.score.H + '–' + x.score.A : ''}</td>` : ''}
+      <td class="r ${x.staked ? (x.returned - x.staked >= 0 ? 'pos' : 'neg') : ''}">${x.staked ? signed(x.returned - x.staked) : ''}</td>
+      <td class="r">${x.run && x.run.track && x.run.track.length ? `<button class="hbtn" data-heat="${hi}" ${busy ? 'disabled' : ''}>↺</button>` : ''}</td></tr>`).join('') + '</table></div>'
+    : '<div class="empty">No heats raced yet.</div>');
+  h += `<div class="note">Rides: 3-2-1-0 a heat, ' a bonus point (home behind a team-mate), * a tactical ride (double points), F fell, R retired. Track record ${S.record.t.toFixed(2)} (${esc(S.record.name)}).</div>`;
+  $('scorecard').innerHTML = h;
+}
+function renderHistory() {
+  const st = S.stats, pl = st.returned - st.staked;
+  $('stats').innerHTML = `<div class="statgrid">
+    <div class="stat"><small>Heats</small><b>${st.heats}</b></div>
+    <div class="stat"><small>Bets / winners</small><b>${st.bets} / ${st.winners}</b></div>
+    <div class="stat"><small>Staked</small><b>${money(st.staked)}</b></div>
+    <div class="stat"><small>Returned</small><b>${money(st.returned)}</b></div>
+    <div class="stat"><small>Return on stake</small><b class="${pl >= 0 ? 'pos' : 'neg'}">${st.staked ? ((st.returned / st.staked) * 100).toFixed(1) + '%' : '–'}</b></div></div>`;
+  const h = S.bankHist;
+  if (h.length > 1) {
+    const W = 600, H = 90, lo = Math.min(0, ...h, BASE), hi = Math.max(...h, BASE) * 1.05;
+    const X = i => i / (h.length - 1) * W, Y = v => H - 6 - (v - lo) / (hi - lo || 1) * (H - 12);
+    const pts = h.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' '), end = h[h.length - 1];
+    $('spark').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" style="display:block;margin-bottom:8px">
+      <line x1="0" x2="${W}" y1="${Y(BASE)}" y2="${Y(BASE)}" stroke="#8fa1b8" stroke-dasharray="4 4" stroke-width="1" vector-effect="non-scaling-stroke"/>
+      <polyline points="${pts}" fill="none" stroke="${end >= BASE ? '#4ade80' : '#f87171'}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+      <div class="note" style="margin:-4px 0 8px">Bank after each heat (dashed line = ${money(BASE)} start)</div>`;
+  } else $('spark').innerHTML = '';
+  $('hist').innerHTML = S.history.length ? `<div class="tscroll"><table><tr><th>Mtg</th><th>Competition</th><th>Result</th><th class="r">Staked</th><th class="r">P/L</th></tr>` +
+    S.history.slice(0, 12).map(x => { const p = x.returned - x.staked; return `<tr><td>${x.no}</td><td>${COMPS[x.comp].short}</td><td>${x.opp ? 'v ' + tlink(x.opp) + ' ' : ''}${esc(x.res)}</td>
+      <td class="r">${money(x.staked)}</td><td class="r ${x.staked ? (p >= 0 ? 'pos' : 'neg') : ''}">${x.staked ? signed(p) : '–'}</td></tr>`; }).join('') + '</table></div>'
+    : '<div class="empty">No meetings yet.</div>';
+}
+let stripKey = '';
+function renderStrip() {
+  let run = null;
+  if (race && race.T && (phase === 'result' || phase === 'history' || phase === 'done') && !race.replay) run = race.order;
+  else if (race && race.T && race.t > 0) run = [...race.d.keys()].sort((a, b) => race.d[b] - race.d[a]);
+  const key = run ? run.join('') + phase + !!race.replay : 'none';
+  if (key === stripKey) return;
+  stripKey = key;
+  $('strip').innerHTML = run ? run.map((i, k) => `<span><span class="o">${ORD[k]}</span>${badge(card.riders[i].helmet)} ${initName(card.riders[i].name)}</span>`).join('') : '';
+}
+function renderAll() { renderHeader(); renderSetup(); renderCard(); renderSlip(); renderOut(); renderHS(); renderFC(); renderResults(); renderScorecard(); renderHistory(); }
+
+// ── TEAMS, RIDERS, LEAGUE (overlay) ──
+let modalStack = [];
+function showModal(view, push) {
+  if (!push || $('modal').hidden) modalStack = [];
+  modalStack.push(view);
+  paintModal();
+}
+function paintModal() {
+  const v = modalStack[modalStack.length - 1];
+  const html = v.type === 'rider' ? riderHTML(v.id) : v.type === 'team' ? teamHTML(v.id) : v.type === 'league' ? leagueHTML() : teamsHTML();
+  if (html == null) return;
+  $('modalBody').innerHTML = (modalStack.length > 1 ? '<button data-mback style="margin-bottom:10px">◀ Back</button>' : '') + html;
+  $('modal').hidden = false;
+  $('modal').scrollTop = 0;
+}
+function closeModal() { $('modal').hidden = true; modalStack = []; }
+const mtabs = on => `<div class="seg" style="margin-bottom:10px"><button data-mtab="teams" class="${on === 'teams' ? 'on' : ''}">Teams</button><button data-mtab="league" class="${on === 'league' ? 'on' : ''}">League & cups</button></div>`;
+function avatar(rd, size) {
+  const t = TEAM[rd.team];
+  return `<svg class="av" viewBox="0 0 72 72" style="width:${size}px;height:${size}px"><circle cx="36" cy="36" r="34" fill="${t.c1}" stroke="${t.c2}" stroke-width="4"/>
+    <path d="M14 46 Q36 66 58 46 L58 56 Q36 72 14 56Z" fill="${t.c2}"/><circle cx="36" cy="30" r="15" fill="#e8e8e8" stroke="#0006" stroke-width="2"/>
+    <rect x="25" y="27" width="22" height="6" rx="3" fill="#1d2433"/><text x="36" y="70" text-anchor="middle" font-size="12">${NATS[rd.nat].flag}</text></svg>`;
+}
+function teamTotal(id) { return S.riders.filter(r => r.team === id).reduce((a, r) => a + cmaOf(r), 0); }
+function teamsHTML() {
+  return mtabs('teams') + `<h2>British speedway</h2><div class="note" style="margin:0 0 10px">Every team's seven riders (the riders are fictional). "Team avg" adds up the riders' match averages (points plus bonus per four rides).</div>` +
+    ['C', 'P', 'N'].map(lg => `<h3 style="margin-top:12px">${LEAGUES[lg]}</h3><div class="tscroll"><table><tr><th>Team</th><th>Top rider</th><th class="r">Team avg</th></tr>
+      ${TEAMS.filter(t => t.lg === lg).map(t => ({ t, tot: teamTotal(t.id), top: S.riders.filter(r => r.team === t.id).sort((a, b) => cmaOf(b) - cmaOf(a))[0] })).sort((a, b) => b.tot - a.tot)
+        .map(({ t, tot, top }) => `<tr${t.id === HOME ? ' class="lgrow us"' : ''}><td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${t.c1};border:2px solid ${t.c2};margin-right:6px"></span>${tlink(t.id, true)}</td>
+        <td>${rlink(top.id)} <small style="color:var(--mute)">${cmaOf(top).toFixed(2)}</small></td><td class="r">${tot.toFixed(2)}</td></tr>`).join('')}</table></div>`).join('');
+}
+function teamHTML(id) {
+  const t = TEAM[id], rs = S.riders.filter(r => r.team === id).map(r => ({ r, st: riderStats(r) })).sort((a, b) => b.st.cma - a.st.cma);
+  const meets = new Map();
+  rs.forEach(({ r }) => r.runs.forEach(x => { if (x.o === undefined) return; const k = x.n + '|' + x.v + '|' + x.o; const m = meets.get(k) || { n: x.n, v: x.v, o: x.o, c: x.c, p: 0 }; m.p += x.p; meets.set(k, m); }));
+  const recent = [...meets.values()].filter(m => m.n).sort((a, b) => b.n - a.n).slice(0, 10);
+  return `<div class="phead"><svg viewBox="0 0 72 72" class="av"><rect x="4" y="4" width="64" height="64" rx="12" fill="${t.c1}" stroke="${t.c2}" stroke-width="6"/><text x="36" y="44" text-anchor="middle" font-size="22" font-weight="800" fill="${t.c2}">${t.id}</text></svg>
+    <div><h2>${t.name}</h2><div class="facts">${LEAGUES[t.lg]} · team average ${teamTotal(id).toFixed(2)}${id === HOME ? ' · home track: Ashfield Stadium, Glasgow' : ''}</div></div></div>
+    <div class="tscroll"><table><tr><th>Rider</th><th>Age</th><th>Style</th><th class="r">Mtgs</th><th class="r">Rides</th><th class="r">Pts</th><th class="r">Bon</th><th class="r">Max</th><th class="r">Avg</th><th>Last 5</th></tr>
+    ${rs.map(({ r, st }) => `<tr><td>${NATS[r.nat].flag} ${rlink(r.id)}</td><td>${r.age}</td><td>${STYLES[r.style]}</td><td class="r">${st.m}</td><td class="r">${st.rides}</td><td class="r">${st.p}</td><td class="r">${st.b}</td>
+      <td class="r">${st.max}</td><td class="r"><b>${st.cma.toFixed(2)}</b></td><td>${r.runs.slice(-5).map(x => x.p + (x.b ? '+' + x.b : '')).join(', ')}</td></tr>`).join('')}</table></div>
+    <h3 style="margin-top:14px">Recent team meetings</h3>
+    ${recent.length ? `<table><tr><th>Mtg</th><th>Competition</th><th>Fixture</th><th class="r">${t.short}</th></tr>${recent.map(m => `<tr><td>${m.n}</td><td>${COMPS[m.c].short}</td><td>${m.v === id ? 'v ' + tlink(m.o) + ' (home)' : 'at ' + tlink(m.v)}</td><td class="r">${m.p}</td></tr>`).join('')}</table>` : '<div class="empty">No meetings since you arrived yet.</div>'}`;
+}
+function riderHTML(id) {
+  const rd = RID(id);
+  if (!rd) return null;
+  const st = riderStats(rd), t = TEAM[rd.team];
+  const on = card && M && !M.done && phase !== 'history' && card.riders.find(r => r.id === rd.id);
+  const inMeet = M && !M.done && mIds(M).includes(rd.id);
+  const recent = rd.runs.slice(-20), W = phoneQ.matches ? 340 : 600, H = 110;
+  const mx = Math.max(12, ...recent.map(r => r.p + r.b)), X = i => 20 + i * (W - 40) / Math.max(1, recent.length - 1), Y = v => H - 10 - v / mx * (H - 24);
+  const chart = recent.length > 1 ? `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block">
+    ${[0, 3, 6, 9, 12, 15].filter(v => v <= mx).map(v => `<line x1="16" x2="${W - 6}" y1="${Y(v)}" y2="${Y(v)}" stroke="#28384f"/><text x="0" y="${Y(v) + 4}" fill="#8fa1b8" font-size="11">${v}</text>`).join('')}
+    <polyline points="${recent.map((r, i) => `${X(i)},${Y(r.p + r.b)}`).join(' ')}" fill="none" stroke="#f59e0b" stroke-width="2"/>
+    ${recent.map((r, i) => `<circle cx="${X(i)}" cy="${Y(r.p + r.b)}" r="4" fill="${r.p + r.b >= 3 * r.r && r.r >= 4 ? '#f59e0b' : '#1b2840'}" stroke="#f59e0b"/>`).join('')}
+    </svg><div class="note" style="margin:0 0 10px">Points + bonus per meeting, last ${recent.length} (oldest left; gold dots are maximums)</div>` : '';
+  return `<div class="phead">${avatar(rd, 72)}
+      <div><h2>${rd.name}</h2><div class="facts">${NATS[rd.nat].flag} ${NATS[rd.nat].name} · age ${rd.age} · ${STYLES[rd.style]}<br>${tlink(rd.team, true)} (${LEAGUES[t.lg]}) · match average <b style="color:var(--ink)">${st.cma.toFixed(2)}</b></div>
+      ${on ? `<div class="oncard">In ${card.H.label.toLowerCase()} now: ${HELCOL[on.helmet].name} helmet, gate ${on.gate}, <b>${on.odds.toFixed(2)}</b> to win (${(on.p * 100).toFixed(1)}%)</div>` : inMeet ? `<div class="oncard">Riding at Ashfield tonight: ${M.st.pts[rd.id].p} points so far${meetingToday(rd.id) ? ' (' + meetingToday(rd.id) + ')' : ''}</div>` : ''}</div></div>
+    <div class="statgrid">
+      <div class="stat"><small>Meetings</small><b>${st.m}</b></div><div class="stat"><small>Rides</small><b>${st.rides}</b></div>
+      <div class="stat"><small>Points + bonus</small><b>${st.p} + ${st.b}</b></div><div class="stat"><small>Heat wins</small><b>${st.w}</b></div>
+      <div class="stat"><small>Maximums</small><b>${st.max}</b></div>
+      <div class="stat"><small>You on this rider</small><b class="${st.rt - st.st >= 0 ? 'pos' : 'neg'}">${st.ys ? signed(st.rt - st.st) : '–'}</b></div>
+    </div>${chart}
+    <h3>Meetings</h3>
+    <div class="tscroll"><table><tr><th>Mtg</th><th>Competition</th><th>Fixture</th><th>Rides</th><th class="r">Pts</th><th class="r">You</th></tr>
+    ${[...rd.runs].reverse().map(x => `<tr><td>${x.n || '<span style="color:var(--mute)">earlier</span>'}</td><td>${COMPS[x.c].short}${x.fp ? ` <small style="color:var(--mute)">final ${ORD[x.fp - 1]}</small>` : ''}</td>
+      <td>${x.o ? (x.v === rd.team ? 'v ' + tlink(x.o) : 'at ' + tlink(x.v)) : 'at ' + tlink(x.v)}</td><td class="rides" style="font-family:ui-monospace,Menlo,Consolas,monospace">${x.s}</td>
+      <td class="r"><b>${x.p}</b>${x.b ? '+' + x.b : ''}</td><td class="r ${x.y ? (x.y.r - x.y.s >= 0 ? 'pos' : 'neg') : ''}">${x.y ? signed(x.y.r - x.y.s) : ''}</td></tr>`).join('')}
+    </table></div><div class="note">Average = 4 × (points + bonus) ÷ rides over the meetings listed. A maximum is a meeting where he won every ride (or was only ever beaten by a team-mate).</div>`;
+}
+function leagueHTML() {
+  const se = S.season, rows = standings();
+  return mtabs('league') + `<h2>SGB Championship · Season ${se.no}</h2>
+    <div class="tscroll"><table><tr><th>#</th><th>Team</th><th class="r">P</th><th class="r">W</th><th class="r">D</th><th class="r">L</th><th class="r">For</th><th class="r">Agst</th><th class="r">+/−</th><th class="r">BP</th><th class="r">Pts</th></tr>
+    ${rows.map((r, k) => `<tr class="lgrow${r.id === HOME ? ' us' : ''}"><td>${k + 1}</td><td>${tlink(r.id, true)}</td><td class="r">${r.P}</td><td class="r">${r.W}</td><td class="r">${r.D}</td><td class="r">${r.L}</td>
+      <td class="r">${r.F}</td><td class="r">${r.A}</td><td class="r">${r.F - r.A >= 0 ? '+' : ''}${r.F - r.A}</td><td class="r">${r.BP}</td><td class="r"><b>${r.Pts}</b></td></tr>`).join('')}</table></div>
+    <div class="note">2 points for a win, 1 for a draw, and a bonus point for winning on aggregate over the home and away meetings. ${se.hosted.length} of ${CH_OPP.length} rounds raced.</div>
+    ${se.last.length ? `<h3 style="margin-top:12px">Last round</h3><div class="div">${se.last.map(x => `<span>${TEAM[x.h].short} ${x.hs}–${x.as} ${TEAM[x.a].short}</span>`).join('')}</div>` : ''}
+    <h3 style="margin-top:14px">Cups</h3>
+    <div class="facts">Knockout Cup: ${se.cup.won ? 'won 🏆' : se.cup.out ? `out in the ${CUP_ROUNDS[se.cup.round].toLowerCase()}` : `next up, the ${CUP_ROUNDS[se.cup.round].toLowerCase()}`}${se.cup.beaten.length ? ' (beat ' + se.cup.beaten.map(id => TEAM[id].short).join(', ') + ')' : ''}<br>
+    Scottish Cup: ${se.scot || 'still to be raced'}</div>
+    <h3 style="margin-top:14px">Trophy cabinet</h3><div>${S.trophies.length ? S.trophies.map(t => `<span class="trophy">🏆 ${esc(t)}</span>`).join('') : '<span class="empty">Empty so far.</span>'}</div>
+    <div class="runrow" style="margin-top:14px"><span class="note" style="margin:0">A new season clears the table and the cups, and keeps the riders, your bank and trophies.</span><button data-newseason ${phase === 'setup' ? '' : 'disabled'}>Start season ${se.no + 1}</button></div>`;
+}
+$('teamsBtn').onclick = () => showModal({ type: 'teams' });
+$('leagueBtn').onclick = () => showModal({ type: 'league' });
+$('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });
+
+document.addEventListener('click', e => {
+  const q = s => e.target.closest(s);
+  let el;
+  if ((el = q('[data-rider]'))) { e.preventDefault(); return showModal({ type: 'rider', id: +el.dataset.rider }, true); }
+  if ((el = q('[data-team]'))) { e.preventDefault(); return showModal({ type: 'team', id: el.dataset.team }, true); }
+  if ((el = q('[data-mtab]'))) { modalStack[modalStack.length - 1] = { type: el.dataset.mtab }; return paintModal(); }
+  if (q('[data-mback]')) { modalStack.pop(); return paintModal(); }
+  if (q('[data-close]')) return closeModal();
+  if (q('[data-newseason]')) {
+    if (phase !== 'setup' || !confirm(`Start season ${S.season.no + 1}? The league table and cups start again.`)) return;
+    S.season = newSeason(S.season.no + 1); save(); closeModal(); renderAll(); return;
+  }
+  if (q('[data-league]')) return showModal({ type: 'league' });
+  if ((el = q('[data-comp]'))) { setupSel.comp = el.dataset.comp; return renderSetup(); }
+  if (q('[data-start]')) return startMeeting();
+  if ((el = q('[data-bet]'))) return addBet(+el.dataset.i, el.dataset.bet);
+  if ((el = q('[data-hs]'))) return addHS(el.dataset.hs);
+  if ((el = q('[data-rm]')) && phase === 'betting') { slip.splice(+el.dataset.rm, 1); renderSlip(); renderHeader(); return; }
+  if ((el = q('[data-chip]'))) { $('stake').value = el.dataset.chip; renderFC(); return; }
+  if ((el = q('[data-otab]'))) { outTab = el.dataset.otab; return renderOut(); }
+  if ((el = q('[data-out]'))) {
+    const [mk, k] = el.dataset.out.split('|'), s = M._px.mk.find(m => m.id === mk).sels.find(x => x.k === k);
+    return addOut(mk, k, outLabel(mk, k), 1 / s.p, s.rider ? { rider: s.rider } : {});
+  }
+  if ((el = q('[data-ou]'))) {
+    const [id, line, ou] = el.dataset.ou.split('|'), L = M._px.lines[id];
+    if (!L || +line !== L.line) return;
+    return addOut('pts', el.dataset.ou, `${RID(id).name} ${ou === 'o' ? 'over' : 'under'} ${line} pts`, 1 / (ou === 'o' ? L.pO : 1 - L.pO), { rider: +id });
+  }
+  if (phase === 'betting') {
+    if ((el = q('[data-cell]'))) { const [k, i] = el.dataset.cell.split(',').map(Number); FC.sel[k][i] = !FC.sel[k][i]; return renderFC(); }
+    if ((el = q('[data-fct]'))) { FC.type = el.dataset.fct; return renderFC(); }
+    if (q('[data-fcclear]')) { clearFC(); return renderFC(); }
+    if (q('[data-fcadd]')) return addFC();
+  }
+  if (q('[data-replay]')) return startReplay();
+  if ((el = q('[data-heat]'))) return watchHeat(+el.dataset.heat);
+  if (q('[data-back]')) return leaveHistory();
+  if (q('[data-next]') && phase === 'result') return nextHeat();
+  if (q('[data-finish]') && phase === 'result') return finishMeeting();
+  if (q('[data-setup]')) return toSetup();
+});
+$('anyOrder').onchange = e => { FC.any = e.target.checked; clearFC(); renderFC(); };
+$('stake').oninput = () => renderFC();
+$('reset').onclick = () => {
+  if (phase === 'running' || phase === 'history') return;
+  if (!confirm('Reset your bank to £1,000 and start again with a fresh season, new riders and a clear record?')) return;
+  fresh(); M = null; card = null; race = null; phase = 'setup'; slip = []; save(); say('A fresh start at Ashfield. Choose a meeting.'); renderAll();
+};
+
+// ── SOUND (all synthesised with WebAudio; nothing is loaded) ──
+const SND = (() => {
+  let ac = null, master, noise, crowd, bands = [], eng = null;
+  let on = true, ex = 0.12, spike = 0, babbleT = 0;
+  try { on = localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) {}
+  function init() {
+    if (!on) return;
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ac = new AC();
+    master = ac.createGain(); master.gain.value = 0.7; master.connect(ac.destination);
+    noise = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate);
+    const nd = noise.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    crowd = ac.createGain(); crowd.gain.value = 0; crowd.connect(master);
+    const src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+    for (const [f, q] of [[260, 0.9], [650, 1.4], [1300, 1.6], [2500, 1.8]]) {
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
+      const g = ac.createGain(); g.gain.value = 0;
+      src.connect(bp); bp.connect(g); g.connect(crowd);
+      bands.push({ f, bp, g });
+    }
+    src.start();
+  }
+  function setOn(v) { on = v; try { localStorage.setItem(SOUND_KEY, v ? 'on' : 'off'); } catch (e) {} if (v) init(); else if (ac) ac.suspend(); }
+  const ok = () => ac && on && ac.state === 'running';
+  function tone(f, t0, dur, vol, type, dest) {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0;
+    o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || master); o.start(t); o.stop(t + dur + 0.05);
+    return o;
+  }
+  function burst(t0, dur, vol, type, freq, q) {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime + t0;
+    s.buffer = noise; f.type = type; f.frequency.value = freq; if (q) f.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(master);
+    s.start(t, Math.random() * 3, dur + 0.05);
+    return f;
+  }
+  // One engine per bike: a buzzy single-cylinder note (saw + square an octave up) through a low-pass that opens with the revs
+  function engOn(n) {
+    if (!ok()) return;
+    if (eng) engOff(true);
+    eng = [];
+    for (let i = 0; i < n; i++) {
+      const o1 = ac.createOscillator(), o2 = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain();
+      o1.type = 'sawtooth'; o2.type = 'square'; o1.frequency.value = 50; o2.frequency.value = 100;
+      const g2 = ac.createGain(); g2.gain.value = 0.35;
+      lp.type = 'lowpass'; lp.frequency.value = 600; lp.Q.value = 3;
+      g.gain.value = 0;
+      o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g);
+      let out = g, p = null;
+      if (ac.createStereoPanner) { p = ac.createStereoPanner(); g.connect(p); out = p; }
+      out.connect(master); o1.start(); o2.start();
+      eng.push({ o1, o2, lp, g, p, ph: Math.random() * 6, rate: 1.5 + Math.random() * 2 });
+    }
+  }
+  function engOff(now) {
+    if (!eng) return;
+    const t = ac.currentTime;
+    eng.forEach(e => { e.g.gain.setTargetAtTime(0, t, now ? 0.02 : 0.5); e.o1.stop(t + (now ? 0.2 : 3)); e.o2.stop(t + (now ? 0.2 : 3)); });
+    eng = null;
+  }
+  function horn() { if (!ok()) return; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.connect(master); tone(392, 0, 0.7, 0.12, 'square', lp); tone(494, 0, 0.7, 0.1, 'square', lp); }
+  function tapes() { if (!ok()) return; burst(0, 0.12, 0.45, 'highpass', 2500); tone(180, 0, 0.12, 0.25, 'triangle'); spike = Math.max(spike, 0.6); }
+  function flag(gap) { spike = Math.max(spike, gap < 0.3 ? 1.1 : 0.75); }
+  function click() { if (ok()) { tone(2400, 0, 0.04, 0.12, 'square'); tone(1600, 0.03, 0.05, 0.08, 'square'); } }
+  function chime() {
+    if (!ok()) return;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 0.6; bp.connect(master);
+    [[659.3, 0], [523.3, 0.42], [392, 0.84]].forEach(([f, t]) => { tone(f, t, 1.4, 0.35, 'sine', bp); tone(f * 2, t, 0.8, 0.08, 'sine', bp); });
+  }
+  function settled(staked, returned) {
+    if (!ok() || !staked) return;
+    if (returned > 0) {
+      [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, 0.15 + i * 0.07, 0.5, 0.16, 'triangle'));
+      burst(0.15, 0.6, 0.12, 'highpass', 6500);
+      spike = Math.max(spike, returned > staked ? 0.6 : 0.3);
+    } else {
+      const f = burst(0.1, 1.4, 0.35, 'bandpass', 700, 1.2);
+      f.frequency.setValueAtTime(700, ac.currentTime + 0.1);
+      f.frequency.exponentialRampToValueAtTime(220, ac.currentTime + 1.5);
+    }
+  }
+  function excitement() {
+    if (!race || !race.T || (phase !== 'running' && !race.replay) || race.t <= 0) return 0.14;
+    const sorted = [...race.d].sort((a, b) => b - a), lead = sorted[0];
+    if (lead >= DT) return 0.3;
+    const prog = lead / DT, gap = sorted[0] - sorted[1];
+    return 0.28 + 0.4 * smooth((prog - 0.6) / 0.4) + 0.3 * Math.max(0, 1 - gap / 120) * (0.4 + prog);
+  }
+  function update(dt) {
+    if (!ok()) return;
+    const now = ac.currentTime;
+    spike *= Math.exp(-dt / 2.2);
+    ex += (excitement() + spike - ex) * Math.min(1, dt * 2.5);
+    const e = Math.min(1.4, ex);
+    crowd.gain.setTargetAtTime(0.05 + 0.3 * e, now, 0.1);
+    babbleT -= dt;
+    if (babbleT <= 0) {
+      babbleT = 0.09 + Math.random() * 0.08;
+      const base = [0.55, 0.55 + 0.35 * e, 0.15 + 0.85 * e, 0.03 + 0.55 * e];
+      bands.forEach((b, i) => {
+        b.g.gain.setTargetAtTime(base[i] * (0.55 + Math.random() * 0.9), now, 0.06);
+        b.bp.frequency.setTargetAtTime(b.f * (0.85 + Math.random() * 0.3) * (1 + 0.15 * e), now, 0.08);
+      });
+    }
+    if (!eng) return;
+    if (!race || !race.T || (phase !== 'running' && !race.replay)) { engOff(); return; }
+    const t = race.t, end = tEnd();
+    if (t > end + 7) { engOff(); return; }
+    const avgV = DT / 60;
+    eng.forEach((x, i) => {
+      if (i >= race.d.length) return;
+      let sp, vol = 0.045;
+      if (t <= 0) { x.ph += dt * x.rate * (t > -0.6 ? 3 : 1); sp = 0.25 + 0.45 * Math.pow(Math.max(0, Math.sin(x.ph)), 2) + (t > -0.4 ? 0.3 : 0); }
+      else {
+        const dd = (distAt(i, t + 0.05) - distAt(i, t)) / 0.05;
+        sp = dd * pace(race.s[i]) / avgV;
+        if (race.fall && race.fall.i === i && t > race.fall.t) vol = race.fall.k === 'F' ? 0 : 0.045 * Math.max(0, 1 - (t - race.fall.t) / 3);
+        if (t > race.T[i] + 3) vol *= Math.max(0, 1 - (t - race.T[i] - 3) / 4);
+      }
+      const f = 42 + 78 * Math.min(1.4, sp) + Math.sin(t * 37 + i) * 1.5;
+      x.o1.frequency.setTargetAtTime(f, now, 0.05); x.o2.frequency.setTargetAtTime(f * 2.01, now, 0.05);
+      x.lp.frequency.setTargetAtTime(400 + 1500 * Math.min(1.3, sp), now, 0.05);
+      x.g.gain.setTargetAtTime(vol, now, 0.08);
+      if (x.p) { const px = pt(race.s[i], race.w[i])[0]; x.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, (px - cam.x - cam.vw / 2) / (cam.vw / 2))) * 0.8, now, 0.1); }
+    });
+  }
+  return { init, setOn, isOn: () => on, engOn, horn, tapes, flag, click, chime, settled, update, spike: v => { spike = Math.max(spike, v); } };
+})();
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => SND.init(), true));
+const sndBtn = $('snd');
+const showSnd = () => { sndBtn.textContent = SND.isOn() ? '🔊' : '🔇'; };
+sndBtn.onclick = () => { SND.setOn(!SND.isOn()); showSnd(); };
+showSnd();
+
+// ── RENDER: CANVAS ──
+const cv = $('cv'), ctx = cv.getContext('2d');
+const bg = document.createElement('canvas'), bctx = bg.getContext('2d');
+let scale = 1;
+const phoneQ = window.matchMedia('(max-width:640px)');
+const cam = { x: 0, y: 0, vw: LW, vh: LH, follow: false };
+function resize() {
+  cam.follow = phoneQ.matches;
+  cam.vw = cam.follow ? 560 : LW; cam.vh = cam.follow ? 420 : LH;
+  cv.style.aspectRatio = `${cam.vw} / ${cam.vh}`;
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || cam.vw;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(w * cam.vh / cam.vw * dpr);
+  scale = cv.width / cam.vw;
+  bg.width = Math.round(LW * scale); bg.height = Math.round(LH * scale);
+  drawBackground();
+  moveCam(1);
+}
+function moveCam(k) {
+  if (!cam.follow) { cam.x = cam.y = 0; return; }
+  let tx, ty;
+  if (!race || !race.T || race.t <= 0) [tx, ty] = pt(START_S, 30);
+  else {
+    const n = race.d.length, ps = race.s.map((s, i) => pt(s, race.w[i]));
+    const li = race.d.indexOf(Math.max(...race.d));
+    tx = (ps.reduce((a, p) => a + p[0], 0) / n + ps[li][0]) / 2;
+    ty = (ps.reduce((a, p) => a + p[1], 0) / n + ps[li][1]) / 2;
+  }
+  const nx = Math.max(0, Math.min(LW - cam.vw, tx - cam.vw / 2)), ny = Math.max(0, Math.min(LH - cam.vh, ty - cam.vh / 2));
+  cam.x += (nx - cam.x) * k; cam.y += (ny - cam.y) * k;
+}
+function seeded(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+function drawBackground() {
+  const c = bctx, rnd = seeded(42);
+  c.setTransform(scale, 0, 0, scale, 0, 0);
+  const sky = c.createLinearGradient(0, 0, 0, LH); sky.addColorStop(0, '#0a1222'); sky.addColorStop(1, '#111a28');
+  c.fillStyle = sky; c.fillRect(0, 0, LW, LH);
+  // terracing and the dog-track-style apron outside the fence
+  c.fillStyle = '#1c2430'; ring(c, TW + 26); c.fill();
+  for (const [x, y] of [[70, 40], [930, 40], [70, 470], [930, 470], [500, 14]]) {
+    const g = c.createRadialGradient(x, y, 0, x, y, 430); g.addColorStop(0, 'rgba(255,245,210,.15)'); g.addColorStop(1, 'rgba(255,245,210,0)');
+    c.fillStyle = g; c.fillRect(0, 0, LW, LH);
+  }
+  // shale track
+  c.save(); ring(c, TW); c.fillStyle = '#7c5238'; c.fill(); c.clip();
+  for (let i = 0; i < 4200; i++) { c.fillStyle = rnd() < 0.5 ? 'rgba(40,22,12,.22)' : 'rgba(230,180,140,.13)'; c.fillRect(rnd() * LW, rnd() * LH, 1.4, 1.4); }
+  // racing lines: the groove by the white line is darker and smoother, the dirt piled up out wide is lighter
+  c.lineWidth = 16; c.strokeStyle = 'rgba(20,10,5,.22)'; ring(c, 13); c.stroke();
+  c.lineWidth = 10; c.strokeStyle = 'rgba(20,10,5,.12)'; ring(c, 36); c.stroke();
+  c.lineWidth = 9; c.strokeStyle = 'rgba(210,160,120,.16)'; ring(c, TW - 6); c.stroke();
+  c.restore();
+  // centre green
+  c.save(); ring(c, -3); c.fillStyle = '#2e6b34'; c.fill(); c.clip();
+  for (let x = 0; x < LW; x += 40) { c.fillStyle = (x / 40) % 2 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.05)'; c.fillRect(x, 0, 40, LH); }
+  c.restore();
+  // white line (the inside kerb)
+  c.lineWidth = 3; c.strokeStyle = '#f2f2f2'; ring(c, -1); c.stroke();
+  // air fence: coloured sponsor panels
+  const panels = ['#f28c18', '#111', '#1d4ed8', '#f4f4f4', '#b91c1c', '#facc15', '#0e7490', '#111'];
+  c.lineWidth = 7;
+  for (let s = 0, k = 0; s < LAP; s += 46, k++) {
+    c.strokeStyle = panels[k % panels.length]; c.beginPath();
+    for (let u = s; u <= Math.min(LAP, s + 44); u += 4) { const p = pt(u, TW + 4); u === s ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1]); }
+    c.stroke();
+  }
+  // start/finish line and gate markings
+  const f0 = pt(START_S, 0), f1 = pt(START_S, TW);
+  c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(f0[0], f0[1]); c.lineTo(f1[0], f1[1]); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1;
+  for (let g = 1; g <= 4; g++) { const a = pt(START_S - 24, gateLane(g) - 7), b = pt(START_S - 4, gateLane(g) + 7); c.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); }
+  // starting gate posts
+  for (const w of [-6, TW + 6]) { const p = pt(START_S + 4, w); c.fillStyle = '#ddd'; c.fillRect(p[0] - 2.5, p[1] - 2.5, 5, 5); }
+  // floodlight pylons
+  for (const s of [LAP * 0.08, LAP * 0.42, LAP * 0.58, LAP * 0.92]) { const p = pt(s, TW + 22); c.fillStyle = '#556'; c.beginPath(); c.arc(p[0], p[1], 3, 0, 7); c.fill(); }
+  // pits on the back straight
+  c.fillStyle = '#141a24'; c.fillRect(380, 4, 240, 30); c.strokeStyle = '#2c3a50'; c.strokeRect(380.5, 4.5, 240, 30);
+  for (let k = 0; k < 8; k++) { c.fillStyle = k < 4 ? '#f28c18' : '#8fa1b8'; c.fillRect(392 + k * 28, 12, 16, 7); }
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.font = '700 9px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('PITS', 500, 31);
+  // main stand with the crowd
+  c.fillStyle = '#161f2e'; c.fillRect(0, 482, LW, 58);
+  c.fillStyle = '#f28c18'; c.fillRect(0, 482, LW, 3);
+  const crowd = ['#d9c3a0', '#e0b090', '#8a5a3a', '#f4f4f4', '#f28c18', '#111', '#1d4ed8', '#f5c542', '#3d3d3d', '#f28c18'];
+  for (let row = 0; row < 4; row++) for (let x = 6 + (row % 2) * 5; x < LW; x += 10 + rnd() * 3) {
+    if (rnd() < 0.15) continue;
+    c.fillStyle = crowd[Math.floor(rnd() * crowd.length)]; c.beginPath(); c.arc(x, 495 + row * 11, 3.2, 0, 7); c.fill();
+  }
+  c.fillStyle = 'rgba(255,255,255,.75)'; c.font = '700 13px system-ui,sans-serif'; c.textAlign = 'left';
+  c.fillText('ASHFIELD STADIUM · GLASGOW', 14, 22);
+  c.textAlign = 'right'; c.fillStyle = '#f28c18'; c.fillText('GLASGOW TIGERS', LW - 14, 22);
+}
+// Top-down bike and rider. x axis = the way the bike points; in a broadside the bike points into the bend
+// (slide) while the front wheel stays pointed along the line of travel.
+function drawBike(x, y, ang, slide, rd, helmet, fallen, wheelie) {
+  const c = ctx, t = TEAM[rd.team], hc = HELCOL[helmet];
+  c.save(); c.translate(x, y);
+  if (fallen) { c.rotate(ang + 1.9); } else c.rotate(ang - slide);
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(-1, 3, 14, 6, 0, 0, 7); c.fill();
+  // tyres
+  c.fillStyle = '#151515';
+  c.fillRect(-14, -2.2, 7, 4.4);
+  c.save(); c.translate(10, 0); c.rotate(fallen ? 0.6 : slide * 0.9); c.fillRect(-3.5, -1.8, 7, 3.6); c.restore();
+  // frame and tank
+  c.fillStyle = '#9aa3ad'; c.fillRect(-9, -1.2, 18, 2.4);
+  c.fillStyle = '#2b2f36'; c.beginPath(); c.ellipse(3, 0, 4, 2.4, 0, 0, 7); c.fill();
+  // handlebars
+  c.strokeStyle = '#cfd6de'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(7, -6); c.lineTo(8.5, 0); c.lineTo(7, 6); c.stroke();
+  if (!fallen) {
+    // rider: race jacket in team colours, arms out to the bars
+    c.strokeStyle = t.c1; c.lineWidth = 2.6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-1, -4.5); c.lineTo(6.5, -5.6); c.moveTo(-1, 4.5); c.lineTo(6.5, 5.6); c.stroke();
+    c.fillStyle = t.c1; c.beginPath(); c.ellipse(-3, 0, 5, 6.2, 0, 0, 7); c.fill();
+    c.fillStyle = t.c2; c.fillRect(-5.5, -1.6, 5, 3.2);
+    // left leg trailing on the steel shoe in a slide
+    if (slide > 0.15) { c.strokeStyle = '#222'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-3, -4); c.lineTo(2, -9 - slide * 4); c.stroke(); }
+    // helmet colour cover, the thing to watch
+    c.fillStyle = hc.bg; c.beginPath(); c.arc(1.5, 0, 4.4, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 0.8; c.stroke();
+    c.fillStyle = 'rgba(20,20,30,.75)'; c.fillRect(3.6, -2.6, 1.6, 5.2);
+  } else {
+    // rider sprawled beside the bike
+    c.fillStyle = t.c1; c.beginPath(); c.ellipse(-2, 10, 6, 4, 0.3, 0, 7); c.fill();
+    c.fillStyle = hc.bg; c.beginPath(); c.arc(5, 12, 3.8, 0, 7); c.fill();
+  }
+  c.restore();
+}
+let dust = [];
+function spawnDust(x, y, ang, slide, k) {
+  for (let n = 0; n < k; n++) {
+    const out = ang + Math.PI / 2 + rand(-0.5, 0.6), back = ang + Math.PI;
+    const sp = rand(40, 110);
+    const rx = x + Math.cos(ang - slide + Math.PI) * 12, ry = y + Math.sin(ang - slide + Math.PI) * 12;
+    dust.push({ x: rx, y: ry, vx: Math.cos(out) * sp + Math.cos(back) * sp * 0.6, vy: Math.sin(out) * sp + Math.sin(back) * sp * 0.6, life: rand(0.35, 0.8), age: 0, r: rand(1.2, 2.6) });
+  }
+  if (dust.length > 900) dust.splice(0, dust.length - 900);
+}
+function drawDust(dt) {
+  const c = ctx;
+  dust = dust.filter(p => (p.age += dt) < p.life);
+  for (const p of dust) {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.93; p.vy *= 0.93;
+    const k = 1 - p.age / p.life;
+    c.fillStyle = `rgba(150,100,70,${0.55 * k})`; c.beginPath(); c.arc(p.x, p.y, p.r * (1 + (1 - k)), 0, 7); c.fill();
+  }
+}
+function drawTapes(t) {
+  if (t > 0.5) return;
+  const c = ctx, a = t <= 0 ? 1 : 1 - t / 0.5, lift = t <= 0 ? 0 : t * 30;
+  c.save(); c.globalAlpha = a; c.strokeStyle = '#fff'; c.lineWidth = 1.6;
+  for (const ds of [2, 5]) {
+    const p0 = pt(START_S + ds, -4), p1 = pt(START_S + ds, TW + 4);
+    c.beginPath(); c.moveTo(p0[0], p0[1] - lift); c.lineTo(p1[0], p1[1] - lift); c.stroke();
+  }
+  c.restore();
+}
+function drawBoard(t) {
+  const c = ctx, x = CX - 185, y = CY - 78, w = 370, hgt = 156;
+  c.fillStyle = '#05080d'; c.strokeStyle = '#3b4a63'; c.lineWidth = 2;
+  c.beginPath(); c.roundRect ? c.roundRect(x, y, w, hgt, 6) : c.rect(x, y, w, hgt); c.fill(); c.stroke();
+  c.textBaseline = 'middle'; c.font = '700 13px ui-monospace,Menlo,Consolas,monospace';
+  const amber = '#ffcf4a', mono = '700 13px ui-monospace,Menlo,Consolas,monospace';
+  c.textAlign = 'left'; c.fillStyle = amber;
+  if (!M || !card) {
+    c.textAlign = 'center';
+    c.fillText('ASHFIELD STADIUM', CX, y + 34);
+    c.fillStyle = '#c9d4e3'; c.fillText(`SEASON ${S.season.no}`, CX, y + 62);
+    c.fillStyle = '#f28c18'; c.font = '800 20px system-ui,sans-serif'; c.fillText('GLASGOW TIGERS', CX, y + 96);
+    c.fillStyle = '#8fa1b8'; c.font = mono; c.fillText('NEXT MEETING: CHOOSE ON THE RIGHT', CX, y + 128);
+    return;
+  }
+  const tag = (h, bx, by) => {
+    const hc = HELCOL[h];
+    c.fillStyle = hc.bg; c.beginPath(); c.arc(bx + 8, by, 8, 0, 7); c.fill();
+    c.fillStyle = hc.fg; c.textAlign = 'center'; c.font = '800 10px system-ui,sans-serif'; c.fillText(h, bx + 8, by + 0.5);
+    c.font = mono; c.textAlign = 'left';
+  };
+  const H = card.H, rs = card.riders;
+  const sc = phase === 'history' && card.rec ? card.rec.score : M.st.score;
+  // header line: heat + score
+  const done = (phase === 'result' || phase === 'history' || phase === 'done') && race && race.T && !race.replay;
+  const running = race && race.T && (phase === 'running' || race.replay);
+  let title = H.label.toUpperCase();
+  if (running && race.t > 0) title += `  LAP ${Math.min(LAPS, Math.floor(Math.max(...race.d) / TL) + 1)}/${LAPS}`;
+  else if (running) title += race.replay ? '  REPLAY' : '  READY';
+  else if (done) title += '  RESULT';
+  c.fillText(title, x + 14, y + 18);
+  if (running || done) {
+    const clock = done ? race.T[race.order[0]] : Math.max(0, Math.min(race.t, race.T[race.order[0]]));
+    c.textAlign = 'right'; c.fillText(clock.toFixed(2), x + w - 14, y + 18); c.textAlign = 'left';
+  }
+  c.fillStyle = '#c9d4e3';
+  if (M.kind === 'team') {
+    c.font = '800 14px system-ui,sans-serif';
+    c.fillText(`${TEAM[M.home].short.toUpperCase()} ${sc.H}`, x + 14, y + 40);
+    c.textAlign = 'right'; c.fillText(`${sc.A} ${TEAM[M.away].short.toUpperCase()}`, x + w - 14, y + 40); c.textAlign = 'left';
+  } else {
+    const lead = openRank(M, M.st)[0];
+    c.font = '600 12px system-ui,sans-serif';
+    c.fillText(M.st.idx ? `LEADER: ${RID(lead).name.toUpperCase()} ${M.st.pts[lead].p} PTS` : 'SCOTTISH OPEN CHAMPIONSHIP', x + 14, y + 40);
+  }
+  c.font = mono;
+  const run = done ? race.order : running && race.t > 0 ? [...race.d.keys()].sort((a, b) => race.d[b] - race.d[a]) : rs.map((_, i) => i);
+  run.forEach((i, k) => {
+    const by = y + 66 + k * 22, r = rs[i];
+    c.textAlign = 'left'; c.fillStyle = amber;
+    if (running || done) c.fillText(ORD[k], x + 14, by);
+    tag(r.helmet, x + 52, by);
+    c.fillStyle = '#e8eef6'; c.font = '600 12px system-ui,sans-serif';
+    c.fillText(initName(r.name).toUpperCase().slice(0, 17), x + 76, by);
+    c.fillStyle = '#8fa1b8'; c.fillText(TEAM[r.team].short.slice(0, 11), x + 210, by);
+    c.font = mono; c.textAlign = 'right';
+    if (done) {
+      const f = race.fall && race.fall.i === i;
+      c.fillStyle = amber; c.fillText(f ? race.fall.k : H.runoff || H.final ? '' : String(PTS[k] * (r.mult || 1)) + (r.mult === 2 ? '*' : ''), x + w - 14, by);
+    } else if (!running) { c.fillStyle = amber; c.fillText(nearestFrac(r.odds), x + w - 14, by); }
+    else if (race.fall && race.fall.i === i && race.t > race.fall.t) { c.fillStyle = '#f87171'; c.fillText(race.fall.k === 'F' ? 'FELL' : 'RET', x + w - 14, by); }
+  });
+}
+function draw(dt) {
+  moveCam(0.08);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(bg, cam.x * scale, cam.y * scale, cv.width, cv.height, 0, 0, cv.width, cv.height);
+  ctx.setTransform(scale, 0, 0, scale, -cam.x * scale, -cam.y * scale);
+  drawBoard(race ? race.t : 0);
+  if (!card || !race) { drawDust(dt); return; }
+  const t = race.T ? race.t : -3;
+  drawTapes(t);
+  const active = race.T && (phase === 'running' || race.replay);
+  const items = card.riders.map((r, i) => {
+    const s = t > 0 && race.T ? race.s[i] : START_S - 14, w = race.w[i], p = pt(s - NOSE, w), ang = heading(s - NOSE, w);
+    const fallen = race.fall && race.fall.i === i && t > race.fall.t + 0.3 && race.fall.k === 'F';
+    const moving = active && t > 0 && !fallen && !(race.fall && race.fall.i === i && t > race.fall.t + race.fall.stop);
+    const bi = bendInfo(s), slide = moving ? bi.b * 0.6 * (t > race.T[i] + 2 ? 0.4 : 1) : 0;
+    return { r, i, p, ang, slide, fallen, moving };
+  }).sort((a, b) => a.p[1] - b.p[1]);
+  if (active && t > 0) for (const it of items) if (it.moving && it.slide > 0.25) spawnDust(it.p[0], it.p[1], it.ang, it.slide, Math.random() < dt * 30 * speed / 2 ? 2 : 1);
+  drawDust(dt);
+  for (const it of items) drawBike(it.p[0], it.p[1], it.ang, it.slide, RID(it.r.id), it.r.helmet, it.fallen);
+  if (race.replay) {
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    const label = slowMo() ? '● REPLAY · SLOW MOTION' : '● REPLAY';
+    ctx.font = '800 15px system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(label).width + 20;
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(cam.vw - w - 10, 10, w, 26);
+    ctx.fillStyle = Math.floor(performance.now() / 600) % 2 ? '#ff4d4d' : '#ffffff'; ctx.fillText(label, cam.vw - 20, 23.5);
+  }
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (race && race.T && (phase === 'running' || race.replay) && race.t < tEnd() + 8) stepRace(dt * speed * (slowMo() ? 0.3 : 1));
+  draw(dt);
+  renderStrip();
+  SND.update(dt);
+  requestAnimationFrame(frame);
+}
+window.addEventListener('resize', resize);
+
+// ── START ──
+if (M && !M.done) { nextHeat(`Welcome back to Ashfield. `); }
+else if (M && M.done) { phase = 'done'; say('Welcome back. The last meeting is over.'); renderAll(); }
+else { phase = 'setup'; say('Welcome to Ashfield. Choose the next meeting on the right.'); renderAll(); }
+resize();
+requestAnimationFrame(frame);
+</script>
+<script>
+// ── VELVET FELT CASINO ── when opened from the casino's Sports Lounge, play with casino chips
+if (window.VF) (function () {
+  const running = () => (held ? held.phase : phase) === 'running';
+  $('reset').style.display = 'none';
+  $('cur').textContent = '$';
+  const back = document.createElement('button');
+  back.textContent = '◀ Sports Lounge';
+  back.title = 'Back to the Sports Lounge';
+  back.onclick = () => {
+    if (running() && !confirm('A heat is running. Leave now and lose the stakes on it?')) return;
+    save();
+    const q = new URLSearchParams(location.search);
+    q.set('vfchips', String(Math.round(S.bank * 100) / 100));
+    location.href = 'casino/games/sports.html?' + q;
+  };
+  $('reset').parentNode.insertBefore(back, $('reset'));
+  window.__vf = {
+    busy: running,
+    bank: () => S.bank,
+    onTable: () => 0,
+    setBank: v => {
+      S.bank = v;
+      if (slipCost() > S.bank + 1e-9) slip = [];
+      save(); renderSlip(); renderHeader();
+    },
+    leave: () => running() ? { ok: false, msg: 'A heat is running.' } : (save(), { ok: true }),
+  };
+  renderAll();
+  save();   // tell the casino the chip count straight away
+})();
+</script>
+</body>
+</html>
