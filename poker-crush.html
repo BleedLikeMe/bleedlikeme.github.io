@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b2e1f">
+<title>Poker Crush</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b2e1f;color:#fff;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;
+    touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+    -webkit-tap-highlight-color:transparent}
+  #app{display:flex;flex-direction:column;height:100%;height:100dvh;box-sizing:border-box;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  #top{display:flex;justify-content:space-between;padding:6px 10px 0}
+  .mini{width:44px;height:34px;border-radius:9px;border:1px solid #c9a227;background:#123d2a;
+    color:#f3d77a;font-size:16px;display:flex;align-items:center;justify-content:center;font-family:inherit;padding:0}
+  #stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding-bottom:6px}
+  canvas{display:block}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <button class="mini" id="mapBtn" aria-label="Level map">⌂</button>
+    <button class="mini" id="soundBtn" aria-label="Sound">♪</button>
+  </div>
+  <div id="stage"><canvas id="c"></canvas></div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const W = 360, H = 600;
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  const stage = document.getElementById('stage');
+  function resize() {
+    const sw = stage.clientWidth, sh = stage.clientHeight;
+    const scale = Math.max(0.1, Math.min(sw / W, sh / H));
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = (W * scale) + 'px'; cv.style.height = (H * scale) + 'px';
+    cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr);
+    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+
+  // ---------- Board geometry ----------
+  const COLS = 7, ROWS = 8, N = COLS * ROWS, CS = 48, BX = 12, BY = 150, CW = 40, CH = 46;
+  const pos = i => ({ x: BX + (i % COLS) * CS + CS / 2, y: BY + Math.floor(i / COLS) * CS + CS / 2 });
+  const LINES = [];
+  for (let r = 0; r < ROWS; r++) LINES.push({ dir: 'h', cells: Array.from({ length: COLS }, (_, c) => r * COLS + c) });
+  for (let c = 0; c < COLS; c++) LINES.push({ dir: 'v', cells: Array.from({ length: ROWS }, (_, r) => r * COLS + c) });
+
+  // ---------- Cards ----------
+  const SUITS = [
+    { ink: '#1d2333', bg: '#f5f6fb', name: 'Spades' },
+    { ink: '#d62839', bg: '#fff0f2', name: 'Hearts' },
+    { ink: '#1f6fd1', bg: '#edf4ff', name: 'Diamonds' },
+    { ink: '#1e8f4e', bg: '#ecfaf0', name: 'Clubs' }
+  ];
+  const label = r => r <= 10 ? String(r) : { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' }[r];
+  const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+
+  function rr(g, x, y, w, h, r) {
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  function drawSuit(g, s, cx, cy, size, color) {
+    g.save(); g.translate(cx, cy); const k = size / 20; g.scale(k, k); g.fillStyle = color;
+    g.beginPath();
+    if (s === 1) {
+      g.moveTo(0, 9); g.bezierCurveTo(-4, 5, -10, 1, -10, -4); g.bezierCurveTo(-10, -8, -7, -10, -5, -10);
+      g.bezierCurveTo(-2, -10, 0, -8, 0, -6); g.bezierCurveTo(0, -8, 2, -10, 5, -10);
+      g.bezierCurveTo(7, -10, 10, -8, 10, -4); g.bezierCurveTo(10, 1, 4, 5, 0, 9); g.fill();
+    } else if (s === 2) {
+      g.moveTo(0, -10); g.lineTo(7.5, 0); g.lineTo(0, 10); g.lineTo(-7.5, 0); g.closePath(); g.fill();
+    } else if (s === 0) {
+      g.moveTo(0, -10); g.bezierCurveTo(-4, -6, -10, -2, -10, 3); g.bezierCurveTo(-10, 7, -7, 8, -5, 8);
+      g.bezierCurveTo(-3, 8, -1, 7, 0, 5); g.bezierCurveTo(1, 7, 3, 8, 5, 8); g.bezierCurveTo(7, 8, 10, 7, 10, 3);
+      g.bezierCurveTo(10, -2, 4, -6, 0, -10); g.fill();
+      g.beginPath(); g.moveTo(0, 4); g.lineTo(3.2, 10); g.lineTo(-3.2, 10); g.closePath(); g.fill();
+    } else {
+      for (const [x, y] of [[0, -5], [-5, 2], [5, 2]]) { g.beginPath(); g.arc(x, y, 4.7, 0, 6.283); g.fill(); }
+      g.beginPath(); g.arc(0, 0, 2.5, 0, 6.283); g.fill();
+      g.beginPath(); g.moveTo(0, 1); g.lineTo(3.2, 10); g.lineTo(-3.2, 10); g.closePath(); g.fill();
+    }
+    g.restore();
+  }
+  function star(g, cx, cy, R, r, n = 5) {
+    g.beginPath();
+    for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, rad = i % 2 ? r : R; g.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad); }
+    g.closePath();
+  }
+  const SC = 3, cache = {};
+  function cardImg(suit, rank) {
+    const key = suit < 0 ? 'W' : suit + '_' + rank;
+    if (cache[key]) return cache[key];
+    const c = document.createElement('canvas'); c.width = CW * SC; c.height = CH * SC;
+    const g = c.getContext('2d'); g.scale(SC, SC);
+    if (suit < 0) {
+      const gr = g.createLinearGradient(0, 0, CW, CH); gr.addColorStop(0, '#5b2ca0'); gr.addColorStop(1, '#1b0f3a');
+      rr(g, 1, 1, CW - 2, CH - 2, 6); g.fillStyle = gr; g.fill();
+      g.lineWidth = 2; g.strokeStyle = '#f3d77a'; g.stroke();
+      star(g, CW / 2, CH / 2 - 3, 13, 5.5); g.fillStyle = '#ffd23f'; g.fill();
+      g.fillStyle = '#f3d77a'; g.font = `800 8px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('WILD', CW / 2, CH - 8);
+      ['#d62839', '#1f6fd1', '#1e8f4e', '#f5f6fb'].forEach((col, j) => { g.fillStyle = col; g.beginPath(); g.arc(j % 2 ? CW - 6 : 6, j < 2 ? 6 : CH - 6, 2, 0, 6.283); g.fill(); });
+    } else {
+      const S = SUITS[suit];
+      rr(g, 1, 1, CW - 2, CH - 2, 6); g.fillStyle = S.bg; g.fill();
+      g.lineWidth = 1.2; g.strokeStyle = S.ink + '66'; g.stroke();
+      g.fillStyle = S.ink; g.font = `800 ${rank === 10 ? 13 : 15}px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'top';
+      g.fillText(label(rank), 4, 3);
+      drawSuit(g, suit, 9, 25, 8, S.ink);
+      drawSuit(g, suit, 26, 31, 17, S.ink);
+    }
+    cache[key] = c; return c;
+  }
+
+  // ---------- Levels ----------
+  const LEVELS = [
+    { moves: 20, target: 6000 },
+    { moves: 20, target: 8000 },
+    { moves: 20, target: 7000, goals: { trips: 1 } },
+    { moves: 20, target: 10000 },
+    { moves: 20, target: 8000, goals: { straight: 2 } },
+    { moves: 18, target: 11000 },
+    { moves: 22, target: 11000, goals: { trips: 2, straight: 1 } },
+    { moves: 22, target: 12000, goals: { suit4: 1 } },
+    { moves: 22, target: 13000, goals: { straight: 3, trips: 2 } },
+    { moves: 25, target: 15000, goals: { sflush: 1 } }
+  ];
+  const GOAL_NAMES = { suit4: '4+ of one suit in a line', trips: 'Three of a kind', straight: 'Straight', flush: 'Flush (5 suited)', sflush: 'Straight flush' };
+  const GOAL_SHORT = { suit4: '4 SUITED', trips: '3 KIND', straight: 'STRAIGHT', flush: 'FLUSH', sflush: 'STR. FLUSH' };
+
+  // ---------- State ----------
+  let state = 'map', t = 0, muted = false;
+  let grid = new Array(N).fill(null);
+  let L = null, levelIdx = 0, moves = 0, score = 0, combo = 0, got = {};
+  let swapA = -1, swapB = -1, swapT = 0, swapBack = false;
+  let clearT = 0, selected = -1, drag = null, idleT = 0, hint = null;
+  let beams = [], particles = [], floats = [], handBanner = null, bonusT = 0, overT = 0;
+  let save = { unlocked: 1, stars: [] };
+  try { const s = JSON.parse(localStorage.getItem('pokerCrush') || 'null'); if (s && s.unlocked) save = s; } catch (e) {}
+  const persist = () => { try { localStorage.setItem('pokerCrush', JSON.stringify(save)); } catch (e) {} };
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const ri = (a, b) => Math.floor(rand(a, b + 1));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+
+  // ---------- Audio ----------
+  let ac = null;
+  function audio() {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } }
+    if (ac && ac.state === 'suspended') ac.resume();
+  }
+  function tone(f, d, type = 'sine', vol = .06, slide = 0, delay = 0) {
+    if (!ac || muted) return;
+    const tt = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, tt);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), tt + d);
+    g.gain.setValueAtTime(vol, tt); g.gain.exponentialRampToValueAtTime(.0001, tt + d);
+    o.connect(g); g.connect(ac.destination); o.start(tt); o.stop(tt + d + .03);
+  }
+  function noise(d, vol = .12, freq = 3000) {
+    if (!ac || muted) return;
+    const len = Math.floor(ac.sampleRate * d), buf = ac.createBuffer(1, len, ac.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = vol;
+    s.buffer = buf; s.connect(f); f.connect(g); g.connect(ac.destination); s.start();
+  }
+  const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+  // ---------- Tiles ----------
+  function newCard(i, y) {
+    const p = pos(i);
+    return { suit: ri(0, 3), rank: ri(2, 14), s: null, x: p.x, y: y === undefined ? p.y : y, vy: 0, sc: 1, dying: false, pop: 0 };
+  }
+  const ok = i => grid[i] && !grid[i].dying && grid[i].suit >= 0;
+
+  function findRuns() {
+    const runs = [];
+    for (const Ln of LINES) {
+      const cs = Ln.cells;
+      for (const key of ['suit', 'rank']) {
+        let k = 0;
+        while (k < cs.length) {
+          if (!ok(cs[k])) { k++; continue; }
+          let e = k + 1;
+          while (e < cs.length && ok(cs[e]) && grid[cs[e]][key] === grid[cs[k]][key]) e++;
+          if (e - k >= 3) runs.push({ dir: Ln.dir, kind: key, cells: cs.slice(k, e) });
+          k = e;
+        }
+      }
+      let k = 0;
+      while (k < cs.length - 2) {
+        if (!ok(cs[k]) || !ok(cs[k + 1])) { k++; continue; }
+        const d = grid[cs[k + 1]].rank - grid[cs[k]].rank;
+        if (d !== 1 && d !== -1) { k++; continue; }
+        let e = k + 2;
+        while (e < cs.length && ok(cs[e]) && grid[cs[e]].rank - grid[cs[e - 1]].rank === d) e++;
+        if (e - k >= 3) { runs.push({ dir: Ln.dir, kind: 'straight', cells: cs.slice(k, e) }); k = e - 1; } else k++;
+      }
+    }
+    return runs;
+  }
+  function isStraight(cards) {
+    if (cards.length < 3) return false;
+    const d = cards[1].rank - cards[0].rank;
+    if (d !== 1 && d !== -1) return false;
+    for (let j = 2; j < cards.length; j++) if (cards[j].rank - cards[j - 1].rank !== d) return false;
+    return true;
+  }
+  function evalRun(run) {
+    const n = run.cells.length, cards = run.cells.map(i => grid[i]);
+    if (run.kind === 'suit') {
+      if (isStraight(cards)) {
+        const ranks = cards.map(c => c.rank);
+        if (n >= 5 && Math.max(...ranks) === 14 && Math.min(...ranks) === 10) return { name: 'ROYAL FLUSH', mult: 25, tags: ['sflush', 'flush', 'straight'] };
+        return { name: 'STRAIGHT FLUSH', mult: n >= 5 ? 12 : 6, tags: n >= 5 ? ['sflush', 'flush', 'straight'] : ['sflush', 'straight'] };
+      }
+      if (n >= 5) return { name: 'FLUSH', mult: 3, tags: ['flush', 'suit4'] };
+      if (n === 4) return { name: 'FOUR SUITED', mult: 1.5, tags: ['suit4'] };
+      return { name: 'SUITED', mult: 1, tags: [] };
+    }
+    if (run.kind === 'rank') {
+      if (n >= 5) return { name: 'FIVE OF A KIND', mult: 10, tags: ['trips'] };
+      if (n === 4) return { name: 'FOUR OF A KIND', mult: 6, tags: ['trips'] };
+      return { name: 'THREE OF A KIND', mult: 3, tags: ['trips'] };
+    }
+    if (cards.every(c => c.suit === cards[0].suit)) return null; // counted as a straight flush by the suit run
+    return { name: 'STRAIGHT', mult: n >= 5 ? 5 : n === 4 ? 3 : 2, tags: ['straight'] };
+  }
+
+  function dealBoard() {
+    for (let tries = 0; tries < 50; tries++) {
+      for (let i = 0; i < N; i++) grid[i] = newCard(i);
+      for (let pass = 0; pass < 300; pass++) {
+        const runs = findRuns(); if (!runs.length) break;
+        for (const r of runs) { const i = r.cells[ri(0, r.cells.length - 1)]; grid[i] = newCard(i); }
+      }
+      if (!findRuns().length && findMove()) break;
+    }
+    for (let i = 0; i < N; i++) { const p = pos(i); grid[i].y = p.y - 420 - (ROWS - Math.floor(i / COLS)) * 18; grid[i].vy = 0; }
+  }
+
+  function findMove() {
+    const isSp = i => grid[i] && grid[i].s;
+    for (let i = 0; i < N; i++) {
+      const c = i % COLS;
+      for (const j of [c < COLS - 1 ? i + 1 : -1, i + COLS < N ? i + COLS : -1]) {
+        if (j < 0 || !grid[i] || !grid[j]) continue;
+        if (grid[i].suit < 0 || grid[j].suit < 0) return [i, j];
+        if (isSp(i) && isSp(j)) return [i, j];
+        [grid[i], grid[j]] = [grid[j], grid[i]];
+        const found = findRuns().length > 0;
+        [grid[i], grid[j]] = [grid[j], grid[i]];
+        if (found) return [i, j];
+      }
+    }
+    return null;
+  }
+  function reshuffle() {
+    const tiles = grid.slice();
+    for (let tries = 0; tries < 200; tries++) {
+      for (let k = tiles.length - 1; k > 0; k--) { const j = ri(0, k); [tiles[k], tiles[j]] = [tiles[j], tiles[k]]; }
+      for (let i = 0; i < N; i++) grid[i] = tiles[i];
+      if (!findRuns().length && findMove()) break;
+    }
+    if (findRuns().length || !findMove()) dealBoard();
+    for (let i = 0; i < N; i++) { const p = pos(i); grid[i].x = p.x; grid[i].y = p.y; grid[i].pop = 1; }
+    floats.push({ text: 'RESHUFFLE', x: W / 2, y: BY + 190, life: 1.4, color: '#f3d77a', size: 26 });
+    noise(.4, .1, 1500);
+  }
+
+  // ---------- Flow ----------
+  function startLevel(i) {
+    audio();
+    levelIdx = i; L = LEVELS[i]; moves = L.moves; score = 0; combo = 0;
+    got = {}; for (const k in (L.goals || {})) got[k] = 0;
+    particles = []; floats = []; beams = []; selected = -1; hint = null; idleT = 0; handBanner = null;
+    dealBoard(); state = 'fall';
+    floats.push({ text: 'LEVEL ' + (i + 1), x: W / 2, y: BY + 170, life: 1.6, color: '#fff', size: 30 });
+    for (let k = 0; k < 8; k++) noise(.05, .06, 2500 + k * 200);
+  }
+  function goalsMet() {
+    if (score < L.target) return false;
+    for (const k in (L.goals || {})) if (got[k] < L.goals[k]) return false;
+    return true;
+  }
+  function adjacent(a, b) {
+    const ra = Math.floor(a / COLS), ca = a % COLS, rb = Math.floor(b / COLS), cb = b % COLS;
+    return Math.abs(ra - rb) + Math.abs(ca - cb) === 1;
+  }
+  function trySwap(a, b) {
+    if (state !== 'idle' || !adjacent(a, b) || !grid[a] || !grid[b]) return;
+    selected = -1; hint = null; idleT = 0;
+    swapA = a; swapB = b; swapT = 0; swapBack = false; state = 'swap';
+    tone(520, .06, 'triangle', .05);
+  }
+  function finishSwap() {
+    if (swapBack) { state = 'idle'; return; }
+    [grid[swapA], grid[swapB]] = [grid[swapB], grid[swapA]];
+    const A = grid[swapA], B = grid[swapB];
+    if (A.suit < 0 || B.suit < 0) { moves--; combo = 1; wildSwap(A.suit < 0 ? swapA : swapB, A.suit < 0 ? swapB : swapA); return; }
+    if (A.s && B.s) { moves--; combo = 1; startClear(new Set([swapA, swapB]), [], null); return; }
+    const runs = findRuns();
+    if (runs.length) { moves--; combo = 0; resolveRuns(runs, [swapA, swapB]); }
+    else {
+      [grid[swapA], grid[swapB]] = [grid[swapB], grid[swapA]];
+      swapBack = true; swapT = 0; tone(220, .12, 'triangle', .05, -60);
+    }
+  }
+  function wildSwap(w, other) {
+    const o = grid[other], set = new Set([w, other]);
+    if (o.suit < 0) { for (let i = 0; i < N; i++) if (grid[i]) set.add(i); }
+    else for (let i = 0; i < N; i++) if (grid[i] && grid[i].suit === o.suit) set.add(i);
+    const p = pos(w);
+    beams.push({ kind: 'ring', x: p.x, y: p.y, life: .5 });
+    startClear(set, [], { name: o.suit < 0 ? 'CLEAR THE TABLE!' : 'WILD: ALL ' + SUITS[o.suit].name.toUpperCase(), mult: 2 }, new Set([w]));
+  }
+  function resolveRuns(runs, swapCells) {
+    combo++;
+    let best = null; const tagsHit = {};
+    for (const r of runs) {
+      const ev = evalRun(r); if (!ev) continue;
+      if (!best || ev.mult > best.mult) best = ev;
+      if (ev.mult > 1 || ev.tags.length) handCount(ev, tagsHit);
+    }
+    for (const k in tagsHit) if (k in got) got[k] += tagsHit[k];
+    const clear = new Set(), creations = [];
+    const inH = new Map(), inV = new Map();
+    for (const r of runs) for (const i of r.cells) { clear.add(i); (r.dir === 'h' ? inH : inV).set(i, r); }
+    const used = new Set(), taken = new Set();
+    for (const [i, rh] of inH) {
+      if (!inV.has(i)) continue;
+      const rv = inV.get(i);
+      if (used.has(rh) || used.has(rv) || grid[i].s || taken.has(i)) continue;
+      used.add(rh); used.add(rv); taken.add(i);
+      creations.push({ i, s: (rh.cells.length >= 5 || rv.cells.length >= 5) ? 'w' : 'b' });
+    }
+    for (const r of runs.slice().sort((a, b) => b.cells.length - a.cells.length)) {
+      if (used.has(r)) continue;
+      const n = r.cells.length; if (n < 4) continue;
+      if (r.cells.some(i => taken.has(i))) continue;
+      let p = r.cells.find(i => swapCells.includes(i) && !grid[i].s);
+      if (p === undefined) p = r.cells.find((i, j) => j === Math.floor(n / 2) && !grid[i].s);
+      if (p === undefined) p = r.cells.find(i => !grid[i].s);
+      if (p === undefined) continue;
+      used.add(r); taken.add(p);
+      creations.push({ i: p, s: n >= 5 ? 'w' : (r.dir === 'h' ? 'h' : 'v') });
+    }
+    startClear(clear, creations, best);
+  }
+  function handCount(ev, tagsHit) { for (const tg of ev.tags) tagsHit[tg] = (tagsHit[tg] || 0) + 1; }
+
+  function effectCells(i, tl) {
+    const r = Math.floor(i / COLS), c = i % COLS, out = [], p = pos(i);
+    if (tl.s === 'h') { for (let k = 0; k < COLS; k++) out.push(r * COLS + k); beams.push({ kind: 'h', y: p.y, life: .35 }); tone(900, .25, 'sawtooth', .03, -600); }
+    else if (tl.s === 'v') { for (let k = 0; k < ROWS; k++) out.push(k * COLS + c); beams.push({ kind: 'v', x: p.x, life: .35 }); tone(900, .25, 'sawtooth', .03, -600); }
+    else if (tl.s === 'b') {
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const rr2 = r + dr, cc = c + dc; if (rr2 >= 0 && rr2 < ROWS && cc >= 0 && cc < COLS) out.push(rr2 * COLS + cc);
+      }
+      beams.push({ kind: 'ring', x: p.x, y: p.y, life: .4 }); noise(.3, .2, 600); buzz(30);
+    } else if (tl.suit < 0) {
+      const suit = ri(0, 3);
+      for (let k = 0; k < N; k++) if (grid[k] && grid[k].suit === suit) out.push(k);
+      beams.push({ kind: 'ring', x: p.x, y: p.y, life: .5 });
+    }
+    return out;
+  }
+  function startClear(set, creations, hand, pre = new Set()) {
+    const creationIdx = new Set(creations.map(c => c.i));
+    const act = new Set(pre);
+    const queue = [...set].filter(i => grid[i] && (grid[i].s || grid[i].suit < 0) && !act.has(i));
+    while (queue.length) {
+      const i = queue.shift(); if (act.has(i)) continue; act.add(i);
+      for (const j of effectCells(i, grid[i])) {
+        if (grid[j] && !set.has(j) && !creationIdx.has(j)) { set.add(j); if (grid[j].s || grid[j].suit < 0) queue.push(j); }
+      }
+    }
+    let base = 0, cx = 0, cy = 0, n = 0;
+    for (const i of set) {
+      const tl = grid[i]; if (!tl || creationIdx.has(i)) continue;
+      tl.dying = true; n++;
+      base += tl.suit < 0 ? 100 : tl.rank * 10;
+      const p = pos(i); cx += p.x; cy += p.y;
+      const col = tl.suit < 0 ? '#ffd23f' : SUITS[tl.suit].ink;
+      for (let k = 0; k < 6; k++) { const a = Math.random() * 6.283, s = rand(40, 160); particles.push({ x: p.x, y: p.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, life: rand(.35, .7), color: k % 2 ? col : '#ffffff', size: rand(2, 4) }); }
+    }
+    for (const cr of creations) {
+      const tl = grid[cr.i];
+      if (cr.s === 'w') { tl.suit = -1; tl.s = null; } else tl.s = cr.s;
+      tl.pop = 1;
+    }
+    const mult = hand ? hand.mult : 1;
+    const pts = Math.round(base * mult * (1 + .25 * (Math.max(1, combo) - 1))) + creations.length * 100;
+    score += pts;
+    if (n) floats.push({ text: '+' + pts, x: cx / n, y: cy / n, life: .9, color: '#fff', size: 18 });
+    if (hand && (hand.mult > 1)) {
+      handBanner = { text: hand.name, sub: '×' + hand.mult + (combo > 1 ? '   combo ×' + combo : ''), life: 1.8, big: hand.mult >= 6 };
+      if (hand.mult >= 6) { buzz(60); [523, 659, 784, 1047].forEach((f, k) => tone(f, .18, 'square', .05, 0, k * .08)); }
+      else [659, 880].forEach((f, k) => tone(f, .12, 'triangle', .07, 0, k * .07));
+    } else if (combo > 1) {
+      handBanner = { text: 'COMBO ×' + combo, sub: '', life: 1.2, big: false };
+    }
+    noise(.12, .14, 2500 + combo * 400);
+    tone(440 * Math.pow(1.122, Math.min(combo, 10)), .15, 'triangle', .06);
+    clearT = 0; state = 'clear';
+  }
+  function gravity() {
+    for (let c = 0; c < COLS; c++) {
+      let write = ROWS - 1;
+      for (let r = ROWS - 1; r >= 0; r--) {
+        const i = r * COLS + c;
+        if (grid[i]) { if (r !== write) { grid[write * COLS + c] = grid[i]; grid[i] = null; } write--; }
+      }
+      const empty = write + 1;
+      for (let r = write; r >= 0; r--) { const i = r * COLS + c; spawnQ.push([i, pos(i).y - empty * CS - 10]); }
+    }
+    // Refill bottom-up; most new cards avoid forming an instant match so cascades stay exciting but not endless
+    spawnQ.sort((a, b) => b[0] - a[0]);
+    for (const [i, y] of spawnQ) {
+      grid[i] = newCard(i, y);
+      if (Math.random() < .85) for (let k = 0; k < 12 && findRuns().some(r => r.cells.includes(i)); k++) grid[i] = newCard(i, y);
+    }
+    spawnQ.length = 0;
+  }
+  const spawnQ = [];
+  function afterSettle() {
+    combo = 0;
+    if (goalsMet()) { state = 'bonus'; bonusT = .4; return; }
+    if (moves <= 0) { state = 'lost'; overT = t; tone(330, .3, 'triangle', .08, -100); tone(220, .5, 'triangle', .08, -60, .3); return; }
+    if (!findMove()) reshuffle();
+    state = 'idle'; idleT = 0;
+  }
+  function finishWin() {
+    const st = score >= L.target * 1.6 ? 3 : score >= L.target * 1.3 ? 2 : 1;
+    save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, st);
+    save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, levelIdx + 2));
+    persist();
+    state = 'won'; overT = t; winStars = st;
+    [523, 659, 784, 1047, 1319].forEach((f, k) => tone(f, .2, 'square', .05, 0, k * .1));
+  }
+  let winStars = 0;
+
+  // ---------- Update ----------
+  function update(dt) {
+    t += dt;
+    for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.vy += 500 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) particles.splice(i, 1); }
+    for (let i = floats.length - 1; i >= 0; i--) { floats[i].y -= 30 * dt; floats[i].life -= dt; if (floats[i].life <= 0) floats.splice(i, 1); }
+    for (let i = beams.length - 1; i >= 0; i--) { beams[i].life -= dt; if (beams[i].life <= 0) beams.splice(i, 1); }
+    if (handBanner) { handBanner.life -= dt; if (handBanner.life <= 0) handBanner = null; }
+    if (state === 'map' || !L) return;
+    for (const tl of grid) if (tl && tl.pop > 0) tl.pop = Math.max(0, tl.pop - dt * 3);
+
+    if (state === 'swap') {
+      swapT += dt / .16;
+      const e = ease(Math.min(1, swapT)), A = grid[swapA], B = grid[swapB], pa = pos(swapA), pb = pos(swapB);
+      if (!swapBack) { A.x = lerp(pa.x, pb.x, e); A.y = lerp(pa.y, pb.y, e); B.x = lerp(pb.x, pa.x, e); B.y = lerp(pb.y, pa.y, e); }
+      else { A.x = lerp(pb.x, pa.x, e); A.y = lerp(pb.y, pa.y, e); B.x = lerp(pa.x, pb.x, e); B.y = lerp(pa.y, pb.y, e); }
+      if (swapT >= 1) finishSwap();
+    } else if (state === 'clear') {
+      clearT += dt;
+      for (const tl of grid) if (tl && tl.dying) tl.sc = Math.max(0, 1 - clearT / .22);
+      if (clearT >= .22) { for (let i = 0; i < N; i++) if (grid[i] && grid[i].dying) grid[i] = null; gravity(); state = 'fall'; }
+    } else if (state === 'fall') {
+      let moving = false;
+      for (let i = 0; i < N; i++) {
+        const tl = grid[i]; if (!tl) continue; const p = pos(i); tl.x = p.x;
+        if (tl.y < p.y) { tl.vy += 2600 * dt; tl.y = Math.min(p.y, tl.y + tl.vy * dt); moving = true; if (tl.y === p.y) tl.vy = 0; }
+        else { tl.y = p.y; tl.vy = 0; }
+      }
+      if (!moving) { const runs = findRuns(); if (runs.length) resolveRuns(runs, []); else afterSettle(); }
+    } else if (state === 'idle') {
+      idleT += dt;
+      if (idleT > 6 && !hint) hint = findMove();
+    } else if (state === 'bonus') {
+      bonusT -= dt;
+      if (bonusT <= 0) {
+        if (moves > 0) {
+          moves--; score += 300; bonusT = .12;
+          const i = ri(0, N - 1), p = pos(i);
+          floats.push({ text: '+300', x: p.x, y: p.y, life: .6, color: '#f3d77a', size: 14 });
+          tone(700 + Math.random() * 400, .08, 'square', .04);
+        } else finishWin();
+      }
+    }
+  }
+
+  // ---------- Input ----------
+  function logical(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+  function hitCell(p) {
+    const c = Math.floor((p.x - BX) / CS), r = Math.floor((p.y - BY) / CS);
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return -1;
+    return r * COLS + c;
+  }
+  let buttons = [];
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); audio();
+    const p = logical(e);
+    for (const b of buttons) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { b.fn(); return; }
+    if (state === 'map') {
+      for (let i = 0; i < LEVELS.length; i++) { const n = mapNode(i); if (Math.hypot(p.x - n.x, p.y - n.y) < 24 && i < save.unlocked) { startLevel(i); return; } }
+      return;
+    }
+    if (state !== 'idle') return;
+    const cell = hitCell(p);
+    if (cell < 0) { selected = -1; return; }
+    if (selected >= 0 && selected !== cell && adjacent(selected, cell)) { trySwap(selected, cell); return; }
+    selected = selected === cell ? -1 : cell;
+    drag = { i: cell, x: p.x, y: p.y };
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!drag || state !== 'idle') return;
+    const p = logical(e), dx = p.x - drag.x, dy = p.y - drag.y;
+    if (Math.hypot(dx, dy) < 14) return;
+    const r = Math.floor(drag.i / COLS), c = drag.i % COLS;
+    let j = -1;
+    if (Math.abs(dx) > Math.abs(dy)) { if (dx > 0 && c < COLS - 1) j = drag.i + 1; if (dx < 0 && c > 0) j = drag.i - 1; }
+    else { if (dy > 0 && r < ROWS - 1) j = drag.i + COLS; if (dy < 0 && r > 0) j = drag.i - COLS; }
+    const from = drag.i; drag = null;
+    if (j >= 0) trySwap(from, j);
+  });
+  const endDrag = () => { drag = null; };
+  cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+
+  document.getElementById('mapBtn').addEventListener('pointerdown', e => { e.preventDefault(); audio(); state = 'map'; L = null; });
+  const soundBtn = document.getElementById('soundBtn');
+  soundBtn.addEventListener('pointerdown', e => { e.preventDefault(); audio(); muted = !muted; soundBtn.textContent = muted ? '✕' : '♪'; soundBtn.style.opacity = muted ? .5 : 1; });
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  document.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---------- Drawing ----------
+  function text(s, x, y, size, color, align = 'center', weight = 800, stroke = true) {
+    ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+    if (stroke) { ctx.lineWidth = Math.max(2, size / 6); ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+    ctx.fillStyle = color; ctx.fillText(s, x, y);
+  }
+  function felt() {
+    const g = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 420);
+    g.addColorStop(0, '#1f7a4d'); g.addColorStop(.6, '#145c39'); g.addColorStop(1, '#0a3320');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = .05; ctx.fillStyle = '#000';
+    for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+    ctx.globalAlpha = 1;
+  }
+  function chip(x, y, r, col, edge = '#fff') {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = edge; ctx.lineWidth = r * .22; ctx.setLineDash([r * .38, r * .38]);
+    ctx.beginPath(); ctx.arc(x, y, r * .86, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r * .62, 0, 6.283); ctx.stroke();
+  }
+  function drawStar(x, y, r, on) {
+    star(ctx, x, y, r, r * .45); ctx.fillStyle = on ? '#ffd23f' : 'rgba(0,0,0,.35)'; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = on ? '#a87a00' : 'rgba(255,255,255,.25)'; ctx.stroke();
+  }
+  function button(x, y, w, h, label2, col, fn) {
+    rr(ctx, x, y, w, h, 12); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#f3d77a'; ctx.stroke();
+    text(label2, x + w / 2, y + h / 2, 16, '#fff');
+    buttons.push({ x, y, w, h, fn });
+  }
+
+  function drawHUD() {
+    text('LEVEL ' + (levelIdx + 1), 14, 18, 15, '#f3d77a', 'left');
+    // moves chip
+    chip(W - 40, 40, 28, moves <= 3 ? '#c0392b' : '#1d4fa0');
+    text(String(moves), W - 40, 38, 20, '#fff');
+    text('MOVES', W - 40, 76, 9, '#f3d77a', 'center', 800);
+    // score + progress
+    text(score.toLocaleString(), 14, 44, 24, '#fff', 'left');
+    const bx = 14, by = 62, bw = 262, bh = 10, maxS = L.target * 1.6;
+    rr(ctx, bx, by, bw, bh, 5); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
+    const fill = Math.min(1, score / maxS);
+    if (fill > 0) { rr(ctx, bx, by, Math.max(10, bw * fill), bh, 5); const g = ctx.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, '#f3d77a'); g.addColorStop(1, '#ffb400'); ctx.fillStyle = g; ctx.fill(); }
+    [1, 1.3, 1.6].forEach(m => drawStar(bx + bw * (L.target * m / maxS) - (m === 1.6 ? 6 : 0), by + bh / 2, 8, score >= L.target * m));
+    text('Target ' + L.target.toLocaleString(), 14, 86, 11, 'rgba(255,255,255,.75)', 'left', 700, false);
+    // goals
+    const keys = Object.keys(L.goals || {});
+    let gx = 14;
+    ctx.font = `800 11px ${FONT}`;
+    for (const k of keys) {
+      const done = got[k] >= L.goals[k];
+      const label2 = GOAL_SHORT[k] + ' ' + Math.min(got[k], L.goals[k]) + '/' + L.goals[k] + (done ? ' ✓' : '');
+      const w = ctx.measureText(label2).width + 16;
+      rr(ctx, gx, 104, w, 24, 12); ctx.fillStyle = done ? 'rgba(46,204,113,.85)' : 'rgba(0,0,0,.4)'; ctx.fill();
+      ctx.strokeStyle = '#f3d77a'; ctx.lineWidth = 1; ctx.stroke();
+      text(label2, gx + w / 2, 116, 11, '#fff', 'center', 800, false);
+      gx += w + 6;
+    }
+    if (!keys.length) text('Reach the target score', 14, 116, 11, 'rgba(255,255,255,.6)', 'left', 700, false);
+  }
+  function drawBoard() {
+    rr(ctx, BX - 6, BY - 6, COLS * CS + 12, ROWS * CS + 12, 14);
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#c9a227'; ctx.stroke();
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      if ((r + c) % 2) { ctx.fillStyle = 'rgba(255,255,255,.035)'; ctx.fillRect(BX + c * CS, BY + r * CS, CS, CS); }
+    }
+    if (selected >= 0 && state === 'idle') {
+      const p = pos(selected); rr(ctx, p.x - CS / 2 + 1, p.y - CS / 2 + 1, CS - 2, CS - 2, 8);
+      ctx.fillStyle = 'rgba(255,210,63,.28)'; ctx.fill();
+    }
+    ctx.save(); ctx.beginPath(); ctx.rect(BX - 6, BY - 6, COLS * CS + 12, ROWS * CS + 12); ctx.clip();
+    for (let i = 0; i < N; i++) { const tl = grid[i]; if (tl) drawCard(tl, i); }
+    for (const b of beams) {
+      const a = b.life / .35;
+      ctx.globalAlpha = Math.min(1, a);
+      if (b.kind === 'h') { const g = ctx.createLinearGradient(0, b.y - 14, 0, b.y + 14); g.addColorStop(0, 'rgba(255,210,63,0)'); g.addColorStop(.5, 'rgba(255,245,200,1)'); g.addColorStop(1, 'rgba(255,210,63,0)'); ctx.fillStyle = g; ctx.fillRect(BX, b.y - 14, COLS * CS, 28); }
+      else if (b.kind === 'v') { const g = ctx.createLinearGradient(b.x - 14, 0, b.x + 14, 0); g.addColorStop(0, 'rgba(255,210,63,0)'); g.addColorStop(.5, 'rgba(255,245,200,1)'); g.addColorStop(1, 'rgba(255,210,63,0)'); ctx.fillStyle = g; ctx.fillRect(b.x - 14, BY, 28, ROWS * CS); }
+      else { ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(b.x, b.y, (1 - b.life / .5) * 90 + 10, 0, 6.283); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+  function drawCard(tl, i) {
+    let sc = tl.sc * (1 + tl.pop * .25);
+    let ox = 0;
+    if (hint && (hint[0] === i || hint[1] === i) && state === 'idle') { sc *= 1 + .06 * Math.sin(t * 10); ox = Math.sin(t * 14) * 1.5; }
+    if (i === selected && state === 'idle') sc *= 1.06 + .03 * Math.sin(t * 8);
+    if (sc <= .01) return;
+    const w = CW * sc, h = CH * sc, x = tl.x - w / 2 + ox, y = tl.y - h / 2;
+    rr(ctx, x + 1.5, y + 2.5, w, h, 6 * sc); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fill();
+    ctx.drawImage(cardImg(tl.suit, tl.rank), x, y, w, h);
+    if (tl.s === 'h' || tl.s === 'v') {
+      ctx.save(); ctx.translate(tl.x + ox, tl.y); if (tl.s === 'v') ctx.rotate(Math.PI / 2);
+      const len = (tl.s === 'v' ? h : w) / 2 + 3 * sc, pulse = .75 + .25 * Math.sin(t * 6);
+      ctx.globalAlpha = pulse; ctx.fillStyle = '#ffb400';
+      ctx.fillRect(-len + 5 * sc, -2 * sc, (len - 5 * sc) * 2, 4 * sc);
+      ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(-len + 7 * sc, -5 * sc); ctx.lineTo(-len + 7 * sc, 5 * sc); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(len, 0); ctx.lineTo(len - 7 * sc, -5 * sc); ctx.lineTo(len - 7 * sc, 5 * sc); ctx.fill();
+      ctx.restore(); ctx.globalAlpha = 1;
+    } else if (tl.s === 'b') {
+      const pulse = .6 + .4 * Math.sin(t * 7);
+      rr(ctx, x - 1, y - 1, w + 2, h + 2, 7 * sc); ctx.lineWidth = 3 * sc; ctx.strokeStyle = `rgba(255,120,30,${pulse})`; ctx.stroke();
+      ctx.fillStyle = '#ff7a1e';
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { star(ctx, x + dx * w, y + dy * h, 5 * sc, 2 * sc, 4); ctx.fill(); }
+    } else if (tl.suit < 0) {
+      ctx.globalAlpha = .4 + .3 * Math.sin(t * 5); rr(ctx, x - 2, y - 2, w + 4, h + 4, 8 * sc);
+      ctx.lineWidth = 2; ctx.strokeStyle = `hsl(${(t * 200) % 360},90%,65%)`; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+  }
+  function drawBanner() {
+    const y = BY + ROWS * CS + 34;
+    if (handBanner) {
+      const a = Math.min(1, handBanner.life * 2), s = handBanner.big ? 26 : 21;
+      ctx.globalAlpha = a;
+      text(handBanner.text, W / 2, y - 4, s + (1 - Math.min(1, (1.8 - handBanner.life) * 6)) * 8, handBanner.big ? '#ffd23f' : '#fff');
+      if (handBanner.sub) text(handBanner.sub, W / 2, y + 20, 12, '#f3d77a', 'center', 800);
+      ctx.globalAlpha = 1;
+    } else if (state === 'idle') {
+      text('Swipe cards: suits, 3-of-a-kind, straights', W / 2, y + 2, 11, 'rgba(255,255,255,.45)', 'center', 700, false);
+    }
+  }
+  function mapNode(i) { return { x: W / 2 + Math.sin(i * 1.15 + .4) * 105, y: 540 - i * 44 }; }
+  function drawMap() {
+    felt();
+    text('POKER', W / 2, 46, 40, '#f3d77a');
+    text('CRUSH', W / 2, 88, 40, '#fff');
+    drawSuit(ctx, 0, 48, 66, 22, '#1d2333'); drawSuit(ctx, 1, 312, 66, 22, '#d62839');
+    ctx.strokeStyle = 'rgba(243,215,122,.5)'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); for (let i = 0; i < LEVELS.length; i++) { const n = mapNode(i); i ? ctx.lineTo(n.x, n.y) : ctx.moveTo(n.x, n.y); } ctx.stroke(); ctx.setLineDash([]);
+    const cols = ['#c0392b', '#1d4fa0', '#1e8f4e', '#1d2333', '#8e44ad'];
+    for (let i = 0; i < LEVELS.length; i++) {
+      const n = mapNode(i), on = i < save.unlocked, cur = i === save.unlocked - 1;
+      const r = cur ? 22 + Math.sin(t * 4) * 1.5 : 20;
+      chip(n.x, n.y, r, on ? cols[i % cols.length] : '#4a5a50', on ? '#fff' : '#7a8a80');
+      text(String(i + 1), n.x, n.y, 16, on ? '#fff' : 'rgba(255,255,255,.5)');
+      const st = save.stars[i] || 0;
+      if (on && st) for (let k = 0; k < 3; k++) drawStar(n.x - 14 + k * 14, n.y + 27, 6, k < st);
+      if (LEVELS[i].goals && on) {
+        const side = n.x > W / 2 ? -1 : 1;
+        text(Object.keys(LEVELS[i].goals).map(k => GOAL_SHORT[k]).join(' + '), n.x + side * 34, n.y, 9, '#f3d77a', side > 0 ? 'left' : 'right', 800);
+      }
+    }
+    const total = save.stars.reduce((a, b) => a + (b || 0), 0);
+    drawStar(W / 2 - 34, 118, 8, true); text(total + ' / 30', W / 2 + 6, 118, 13, '#fff');
+  }
+  function drawOverlay() {
+    if (state !== 'won' && state !== 'lost') return;
+    ctx.fillStyle = 'rgba(5,20,12,.72)'; ctx.fillRect(0, 0, W, H);
+    rr(ctx, 30, 150, W - 60, 290, 18); ctx.fillStyle = '#123d2a'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#c9a227'; ctx.stroke();
+    if (state === 'won') {
+      text('YOU WIN!', W / 2, 190, 32, '#f3d77a');
+      for (let k = 0; k < 3; k++) {
+        const appear = Math.min(1, Math.max(0, (t - overT - .2 - k * .3) * 4));
+        drawStar(W / 2 - 60 + k * 60, 250 - (k === 1 ? 10 : 0), 22 * (k < winStars ? .6 + .4 * appear : 1), k < winStars && appear > 0);
+      }
+      text(score.toLocaleString(), W / 2, 310, 26, '#fff');
+      if (levelIdx + 1 < LEVELS.length) button(50, 360, 120, 50, 'MAP', '#1d4fa0', () => { state = 'map'; L = null; });
+      button(levelIdx + 1 < LEVELS.length ? 190 : 120, 360, 120, 50, levelIdx + 1 < LEVELS.length ? 'NEXT ▶' : 'MAP', '#1e8f4e',
+        () => { if (levelIdx + 1 < LEVELS.length) startLevel(levelIdx + 1); else { state = 'map'; L = null; } });
+    } else {
+      text('OUT OF MOVES', W / 2, 192, 28, '#ff7a7a');
+      text(score.toLocaleString() + ' / ' + L.target.toLocaleString(), W / 2, 240, 18, '#fff');
+      const keys = Object.keys(L.goals || {});
+      keys.forEach((k, j) => text(GOAL_NAMES[k] + ': ' + Math.min(got[k], L.goals[k]) + '/' + L.goals[k], W / 2, 272 + j * 22, 13, got[k] >= L.goals[k] ? '#7dff9a' : '#ffb3b3', 'center', 700));
+      button(50, 360, 120, 50, 'MAP', '#1d4fa0', () => { state = 'map'; L = null; });
+      button(190, 360, 120, 50, 'RETRY', '#c0392b', () => startLevel(levelIdx));
+    }
+  }
+  function draw() {
+    buttons = [];
+    if (state === 'map' || !L) { drawMap(); return; }
+    felt(); drawHUD(); drawBoard(); drawBanner();
+    for (const p of particles) { ctx.globalAlpha = Math.min(1, p.life * 2.5); ctx.fillStyle = p.color; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); }
+    ctx.globalAlpha = 1;
+    for (const f of floats) { ctx.globalAlpha = Math.min(1, f.life * 2); text(f.text, f.x, f.y, f.size, f.color); }
+    ctx.globalAlpha = 1;
+    if (state === 'bonus') text('BONUS MOVES!', W / 2, BY + ROWS * CS / 2, 28, '#f3d77a');
+    drawOverlay();
+  }
+
+  // ---------- Loop ----------
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now;
+    update(dt); draw();
+    requestAnimationFrame(loop);
+  }
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
