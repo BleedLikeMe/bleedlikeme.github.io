@@ -196,15 +196,15 @@ header p{margin:6px 0 0;font:600 12px Inter;letter-spacing:.35em;color:#c9a75d;t
       <div class="bars" id="bars"></div>
       <div class="hc"><span>HOT <span id="hot"></span></span><span>COLD <span id="cold"></span></span></div>
     </div>
-    <div class="felttext"><div class="b">THE VELVET FELT</div><div class="s" id="feltSub">SINGLE ZERO · TABLE MINIMUM $1</div></div>
+    <div class="felttext"><div class="b">THE VELVET FELT</div><div class="s" id="feltSub">SINGLE ZERO · TABLE MINIMUM £1</div></div>
     <div class="banner" id="banner"><div class="num"></div><div class="txt"></div></div>
   </div></div></div>
 </div></div></div>
 
 <div class="console">
   <div class="panel meters">
-    <div class="meter"><label>BANKROLL</label><div id="bank">$1,000</div></div>
-    <div class="meter"><label>ON TABLE</label><div id="ontable">$0</div></div>
+    <div class="meter"><label>BANKROLL</label><div id="bank">£1,000</div></div>
+    <div class="meter"><label>ON TABLE</label><div id="ontable">£0</div></div>
     <div class="meter"><label>LAST SPIN</label><div id="lastnet">—</div></div>
   </div>
   <div class="panel rack" id="rack"></div>
@@ -302,7 +302,7 @@ if (window.VF) S.bank = VF.chips;
 let busy = false, undo = [], shownBank = S.bank, SCALE = 1, DEF = {};
 const ORDER = () => S.wheel === 'eu' ? EU : US;
 
-function fmt(v){ v = fl(v); const f = Math.abs(v%1) > .001; return (v<0?'-$':'$') + Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:f?2:0,maximumFractionDigits:2}); }
+function fmt(v){ v = fl(v); const f = Math.abs(v%1) > .001; return (v<0?'-£':'£') + Math.abs(v).toLocaleString('en-GB',{minimumFractionDigits:f?2:0,maximumFractionDigits:2}); }
 const abbr = v => v >= 1000 ? (v/1000).toFixed(v%1000?1:0).replace(/\.0$/,'')+'K' : String(v);
 function breakdown(v){ const o=[]; let r=Math.floor(v); for (const d of DENOMS) while (r>=d && o.length<60){ o.push(d); r-=d; } return o.length?o:[1]; }
 function stackHTML(a, {id='', md=false, pop=false, label=null}={}){
@@ -775,7 +775,7 @@ function ui(){
   document.querySelectorAll('.nb').forEach(b => b.classList.toggle('on', +b.dataset.n === S.nbrs));
   document.querySelectorAll('#rack button').forEach(b => b.classList.toggle('sel', +b.dataset.v === S.chip));
   $('#partTgl').disabled = S.wheel !== 'eu';
-  $('#feltSub').textContent = S.wheel === 'eu' ? `SINGLE ZERO${S.partage ? ' · LA PARTAGE' : ''} · TABLE MINIMUM $1` : 'DOUBLE ZERO · TABLE MINIMUM $1';
+  $('#feltSub').textContent = S.wheel === 'eu' ? `SINGLE ZERO${S.partage ? ' · LA PARTAGE' : ''} · TABLE MINIMUM £1` : 'DOUBLE ZERO · TABLE MINIMUM £1';
 }
 let tweenRaf = 0;
 function tweenBank(){
@@ -901,7 +901,7 @@ felt.addEventListener('contextmenu', e => {
 function buildRack(){
   const r = $('#rack');
   [1,5,25,100,500,1000].forEach((v,i) => {
-    const b = document.createElement('button'); b.dataset.v = v; b.title = `$${v} chip (key ${i+1})`;
+    const b = document.createElement('button'); b.dataset.v = v; b.title = `£${v} chip (key ${i+1})`;
     b.innerHTML = stackHTML(v, {label: v>=1000 ? '1K' : String(v)});
     b.onclick = () => { S.chip = v; sfx.chip(); ui(); save(); };
     r.appendChild(b);
@@ -935,8 +935,8 @@ $('#helpClose').onclick = () => $('#help').classList.remove('open');
 $('#help').onclick = e => { if (e.target.id === 'help') $('#help').classList.remove('open'); };
 $('#resetBtn').onclick = () => {
   if (busy) return;
-  if (!confirm('Start over with a fresh $1,000 bankroll? Bets on the table are cleared.')) return;
-  S.bank = 1000; S.bets = {}; S.last = {}; undo = []; renderChips(); ui(); save(); log('New bankroll: $1,000.');
+  if (!confirm('Start over with a fresh £1,000 bankroll? Bets on the table are cleared.')) return;
+  S.bank = 1000; S.bets = {}; S.last = {}; undo = []; renderChips(); ui(); save(); log('New bankroll: £1,000.');
 };
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;

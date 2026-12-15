@@ -269,7 +269,7 @@ button{font:inherit;cursor:pointer}
       <button class="gbtn" type="submit">OPEN MY ACCOUNT</button>
     </form>
     <div class="err" id="authErr"></div>
-    <div class="fine">New members get <b>$1,000</b> in their Velvet Felt bank account, <b>$500</b> in welcome chips and a Velvet Felt card with a $5,000 limit.<br>Play money only. Accounts are stored in this browser.</div>
+    <div class="fine">New members get <b>£1,000</b> in their Velvet Felt bank account, <b>£500</b> in welcome chips and a Velvet Felt card with a £5,000 limit.<br>Play money only. Accounts are stored in this browser.</div>
   </div>
 </section>
 
@@ -278,8 +278,8 @@ button{font:inherit;cursor:pointer}
   <div class="logo" id="logoBtn"><b class="gold-text">VELVET FELT</b><small>CASINO</small></div>
   <div class="where" id="where" hidden><button class="back" id="backBtn">← LOBBY</button><span class="tname" id="tname"></span></div>
   <div class="spacer"></div>
-  <div class="pill" id="chipPill" title="Chips in hand"><span class="ico chip"></span><label>CHIPS</label><b id="chipsVal">$0</b></div>
-  <div class="pill bankp" id="bankPill" title="Bank account"><span class="ico bank">$</span><label>BANK</label><b id="bankVal">$0</b></div>
+  <div class="pill" id="chipPill" title="Chips in hand"><span class="ico chip"></span><label>CHIPS</label><b id="chipsVal">£0</b></div>
+  <div class="pill bankp" id="bankPill" title="Bank account"><span class="ico bank">£</span><label>BANK</label><b id="bankVal">£0</b></div>
   <button class="tbtn" id="cashierBtn">CASHIER</button>
   <div class="user">
     <button id="userBtn"><span class="avatar" id="avatar">?</span><span id="userName"></span></button>
@@ -296,10 +296,10 @@ button{font:inherit;cursor:pointer}
   <div class="welcome">
     <div><h2 class="gold-text" id="greet">Good evening</h2><p id="greetSub">Choose a table. Your chips travel with you.</p></div>
     <div class="networth">
-      <div class="nw"><label>CHIPS</label><b id="nwChips">$0</b></div>
-      <div class="nw"><label>BANK</label><b id="nwBank">$0</b></div>
-      <div class="nw neg"><label>CARD OWED</label><b id="nwOwed">$0</b></div>
-      <div class="nw"><label>NET WORTH</label><b id="nwTotal">$0</b></div>
+      <div class="nw"><label>CHIPS</label><b id="nwChips">£0</b></div>
+      <div class="nw"><label>BANK</label><b id="nwBank">£0</b></div>
+      <div class="nw neg"><label>CARD OWED</label><b id="nwOwed">£0</b></div>
+      <div class="nw"><label>NET WORTH</label><b id="nwTotal">£0</b></div>
     </div>
   </div>
   <div class="floor" id="floor"></div>
@@ -328,9 +328,9 @@ button{font:inherit;cursor:pointer}
     <div class="content">
       <div class="notice" id="cashNotice" hidden></div>
       <div class="balances">
-        <div class="bal"><label>CHIPS IN HAND</label><b id="cChips">$0</b><small id="cChipsSub">Spend at any table</small></div>
-        <div class="bal"><label>VELVET FELT BANK · ACCOUNT</label><b id="cBank">$0</b><small id="cAcct">Checking</small></div>
-        <div class="bal card"><label>VELVET FELT CARD · OWED</label><b id="cOwed">$0</b><small id="cAvail">Available credit</small></div>
+        <div class="bal"><label>CHIPS IN HAND</label><b id="cChips">£0</b><small id="cChipsSub">Spend at any table</small></div>
+        <div class="bal"><label>VELVET FELT BANK · ACCOUNT</label><b id="cBank">£0</b><small id="cAcct">Checking</small></div>
+        <div class="bal card"><label>VELVET FELT CARD · OWED</label><b id="cOwed">£0</b><small id="cAvail">Available credit</small></div>
       </div>
       <div class="cash-grid">
         <div>
@@ -343,7 +343,7 @@ button{font:inherit;cursor:pointer}
             <div class="holo"></div>
           </div>
           <div class="limit">
-            Credit limit <b id="ccLimit">$5,000</b> · Cash advances carry a <b>3%</b> fee.
+            Credit limit <b id="ccLimit">£5,000</b> · Cash advances carry a <b>3%</b> fee.
             <div class="meter"><i id="ccMeter" style="width:0"></i></div>
             <span id="ccUsed">0% used</span>
           </div>
@@ -358,7 +358,7 @@ button{font:inherit;cursor:pointer}
           </div>
           <div class="ctab" id="ctabForm">
             <p id="cDesc"></p>
-            <div class="amt"><div class="inp"><span>$</span><input id="cAmt" type="number" min="1" step="1" inputmode="decimal" placeholder="0"></div></div>
+            <div class="amt"><div class="inp"><span>£</span><input id="cAmt" type="number" min="1" step="1" inputmode="decimal" placeholder="0"></div></div>
             <div class="quick" id="cQuick"></div>
             <div class="summary" id="cSum"></div>
             <button class="gbtn" id="cGo">CONFIRM</button>
@@ -381,11 +381,11 @@ const $ = s => document.querySelector(s);
 const ACC_KEY = 'vf-casino-accounts-v1', SES_KEY = 'vf-casino-session';
 const ADV_FEE = .03, START_BANK = 1000, START_CHIPS = 500, CARD_LIMIT = 5000;
 const r2 = v => Math.round(v*100)/100;
-function fmt(v){ v = r2(v); const f = Math.abs(v%1) > .001; return (v<0?'-$':'$') + Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:f?2:0,maximumFractionDigits:2}); }
+function fmt(v){ v = r2(v); const f = Math.abs(v%1) > .001; return (v<0?'-£':'£') + Math.abs(v).toLocaleString('en-GB',{minimumFractionDigits:f?2:0,maximumFractionDigits:2}); }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const GAMES = [
-  {id:'craps', file:'craps.html', name:'Craps', felt:'#0f6a3a', badge:'DICE', meta:'$1 MINIMUM',
+  {id:'craps', file:'craps.html', name:'Craps', felt:'#0f6a3a', badge:'DICE', meta:'£1 MINIMUM',
    desc:'Pass line, come, odds, place, buy, lay, hardways, the field and every proposition bet.'},
   {id:'roulette', file:'roulette.html', name:'Roulette', felt:'#0c5a35', badge:'WHEEL', meta:'EUROPEAN & AMERICAN',
    desc:'Straight ups to six lines, outside bets, and French call bets on the racetrack.'},
@@ -393,13 +393,13 @@ const GAMES = [
    desc:'Six-deck shoe. Double, split, surrender, insurance, Perfect Pairs and 21+3. Strategy hints if you want them.'},
   {id:'punto-banco', file:'punto-banco.html', name:'Punto Banco', felt:'#123563', badge:'BACCARAT', meta:'8-DECK SHOE',
    desc:'Player, Banker or Tie, with pairs, Dragon Bonus, Big & Small side bets, plus Bead Plate and Big Road scoreboards.'},
-  {id:'casino-stud', file:'casino-stud.html', name:'Casino Stud', felt:'#11625f', badge:'JACKPOT', meta:'$1 PROGRESSIVE',
+  {id:'casino-stud', file:'casino-stud.html', name:'Casino Stud', felt:'#11625f', badge:'JACKPOT', meta:'£1 PROGRESSIVE',
    desc:'Five-card stud against the dealer. Raise or fold, with a progressive jackpot for a royal flush.'},
   {id:'slots', file:'slots.html', name:'Slot Parlour', felt:'#3a0d4a', badge:'SLOTS', meta:'3 MACHINES · JACKPOT',
    desc:'Lucky Sevens with a progressive jackpot, Velvet Gems with free spins, and Lucky Clover with 243 ways and a Pot of Gold bonus.'},
   {id:'sports', file:'sports.html', name:'Sports Lounge', felt:'#0b2a5a', badge:'LIVE', meta:'IN-PLAY · PARLAYS · CASH OUT',
    desc:'Football, basketball and tennis around the clock, plus horse racing at Clydeside Park, greyhounds at Kelvin Park and Glasgow Tigers speedway at Ashfield. Live odds, parlays and cash out, with every match on the big screen.'},
-  {id:'poker', file:'poker.html', name:'Poker Night', felt:'#1d6b46', badge:'CARD ROOM', meta:'BUY-IN FROM $100',
+  {id:'poker', file:'poker.html', name:'Poker Night', felt:'#1d6b46', badge:'CARD ROOM', meta:'BUY-IN FROM £100',
    desc:"Hold'em, Omaha, Stud, Razz, Draw and more against computer players. Buy in from your chips and cash out your stack."},
 ];
 function art(id){
@@ -420,7 +420,7 @@ function art(id){
     case 'roulette': return wheel();
     case 'blackjack': return card('A','♠','calc(50% - 64px)',44,-10) + card('K','♥','calc(50% - 8px)',48,8) + chip('#c8152f','14%',104) + chip('#1b1b1b','78%',110);
     case 'punto-banco': return card('9','♦','calc(50% - 98px)',46,-8) + card('K','♣','calc(50% - 46px)',52,4) + card('8','♥','calc(50% + 24px)',46,-4) + chip('#6b2b94','82%',110);
-    case 'casino-stud': return `<div class="led">$100,000</div>` + ['A','K','Q','J','10'].map((r,i) => card(r,'♠',`calc(50% - ${120 - i*42}px)`, 66 + Math.abs(i-2)*6, (i-2)*7)).join('');
+    case 'casino-stud': return `<div class="led">£100,000</div>` + ['A','K','Q','J','10'].map((r,i) => card(r,'♠',`calc(50% - ${120 - i*42}px)`, 66 + Math.abs(i-2)*6, (i-2)*7)).join('');
     case 'slots': return `<div class="slotcab"><div class="smarq">SLOTS</div><div class="sreels">${['7','7','7'].map(() => '<span>7</span>').join('')}</div><div class="slever"></div></div>`;
     case 'sports': return `<div class="sporttv"><div class="scr"><span class="lvb">● LIVE</span><div class="pitch"></div><div class="sb">HAR <b>2 – 1</b> NOR <i>78'</i></div></div><div class="oddsrow"><span>1<b>1.45</b></span><span>X<b>4.20</b></span><span>2<b>7.50</b></span></div></div>`;
     case 'poker': return card('A','♥','calc(50% - 60px)',40,-12) + card('A','♠','calc(50% - 10px)',44,10) + chip('#c8152f','10%',100) + chip('#1b1b1b','76%',96) + chip('#138a3c','84%',112);

@@ -173,7 +173,7 @@ input.stake:focus{border-color:var(--acc)}
     <div><h1>SPORTS LOUNGE</h1><div class="sub">THE VELVET FELT · LIVE BETTING · 24 / 7</div></div>
     <div class="sp"></div>
     <div class="fmtsel" id="fmtsel"><button data-f="dec">DECIMAL</button><button data-f="frac">FRACTIONAL</button><button data-f="us">AMERICAN</button></div>
-    <div class="wallet"><div class="w"><label>CHIPS</label><b id="bank">$0</b></div><div class="w"><label>IN PLAY</label><b id="inplay">$0</b></div></div>
+    <div class="wallet"><div class="w"><label>CHIPS</label><b id="bank">£0</b></div><div class="w"><label>IN PLAY</label><b id="inplay">£0</b></div></div>
   </div>
   <div class="ticker"><div class="run" id="ticker"></div></div>
 </div>
@@ -533,7 +533,7 @@ try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s.bank ==
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} if (window.VF) VF.report(S.bank); };
 if (window.VF) S.bank = VF.chips;
 const fl = v => Math.floor(v*100 + 1e-6)/100;
-function fmt(v){ v = fl(v); const f = Math.abs(v%1) > .001; return (v<0?'-$':'$') + Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:f?2:0,maximumFractionDigits:2}); }
+function fmt(v){ v = fl(v); const f = Math.abs(v%1) > .001; return (v<0?'-£':'£') + Math.abs(v).toLocaleString('en-GB',{minimumFractionDigits:f?2:0,maximumFractionDigits:2}); }
 function fracOf(o){
   const x = o - 1; let best = [Math.round(x), 1], err = Math.abs(x - best[0]);
   for (const d of [1,2,3,4,5,6,8,10,11,13,20,25,40]){ const nn = Math.round(x*d); const e = Math.abs(x - nn/d); if (nn > 0 && e < err - 1e-9){ best = [nn, d]; err = e; } }
@@ -730,7 +730,7 @@ function renderSlip(){
   }
   const total = legs.reduce((a,l) => a + (+S.stakes[l.k] || 0), 0) + (canParlay ? (+S.parlayStake || 0) : 0);
   const ret = legs.reduce((a,l) => a + (+S.stakes[l.k] || 0)*(l.odds || 0), 0) + (canParlay ? (+S.parlayStake || 0)*niceParlay(pOdds) : 0);
-  h += `<div class="quick">${[5,10,25,50,100].map(v => `<button data-q="${v}">$${v}</button>`).join('')}<button data-q="0">CLEAR</button></div>
+  h += `<div class="quick">${[5,10,25,50,100].map(v => `<button data-q="${v}">£${v}</button>`).join('')}<button data-q="0">CLEAR</button></div>
     <div class="sum"><span>Total stake</span><b>${fmt(total)}</b></div><div class="sum"><span>Potential returns</span><b style="color:#2bff88">${fmt(ret)}</b></div>
     <button class="place" id="placeBtn" ${total > 0 ? '' : 'disabled'}>PLACE BETS · ${fmt(total)}</button><button class="clear" id="clearSlip">REMOVE ALL</button>`;
   if (v._html === h) return;
@@ -1072,7 +1072,7 @@ document.addEventListener('click', e => {
   const ew = e.target.closest('[data-ew]'); if (ew){ const [evk, i] = ew.dataset.ew.split('|'); eachWay(evk, i); return; }
 });
 $('#fmtsel').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.fmt = b.dataset.f; save(); ui(); prevOdds.clear(); document.querySelectorAll('.ob b').forEach(x => x.textContent = ''); updateOddsButtons(now()); renderSlip(); renderBets(); };
-$('#resetBtn').onclick = () => { if (!confirm('Reset your chips to $1,000? Open bets stay open.')) return; S.bank = 1000; save(); ui(); };
+$('#resetBtn').onclick = () => { if (!confirm('Reset your chips to £1,000? Open bets stay open.')) return; S.bank = 1000; save(); ui(); };
 
 /* ================= sound ================= */
 const sfx = (() => {

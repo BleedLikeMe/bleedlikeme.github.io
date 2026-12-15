@@ -225,8 +225,8 @@ header p{margin:6px 0 0;font:600 12px Inter;letter-spacing:.35em;color:#c9a75d;t
 
 <div class="console">
   <div class="panel meters">
-    <div class="meter"><label>BANKROLL</label><div id="bank">$1,000</div></div>
-    <div class="meter"><label>ON TABLE</label><div id="ontable">$0</div></div>
+    <div class="meter"><label>BANKROLL</label><div id="bank">£1,000</div></div>
+    <div class="meter"><label>ON TABLE</label><div id="ontable">£0</div></div>
     <div class="meter"><label>LAST HAND</label><div id="lastnet">—</div></div>
   </div>
   <div class="panel rack" id="rack"></div>
@@ -328,7 +328,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 if (window.VF) S.bank = VF.chips;
 let phase = 'bet', hands = [], dealer = [], dealerEls = [], tableCards = [], ins = 0, active = -1, actionWaiter = null, insWaiter = null, undo = [], shownBank = S.bank, SCALE = 1, roundStart = 0;
 
-function fmt(v){ v = fl(v); const f = Math.abs(v%1) > .001; return (v<0?'-$':'$') + Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:f?2:0,maximumFractionDigits:2}); }
+function fmt(v){ v = fl(v); const f = Math.abs(v%1) > .001; return (v<0?'-£':'£') + Math.abs(v).toLocaleString('en-GB',{minimumFractionDigits:f?2:0,maximumFractionDigits:2}); }
 const abbr = v => v >= 1000 ? (v/1000).toFixed(v%1000?1:0).replace(/\.0$/,'')+'K' : (Number.isInteger(v) ? String(v) : v.toFixed(1));
 function breakdown(v){ const o=[]; let r=Math.floor(v); for (const d of DENOMS) while (r>=d && o.length<60){ o.push(d); r-=d; } return o.length?o:[1]; }
 function stackHTML(a, {id='', sm=false, pop=false, label=null}={}){
@@ -737,7 +737,7 @@ function endRound(){
   active = -1; renderBadges(); renderChips();
   const net = fl(S.bank - roundStart);
   S.hands++;
-  $('#lastnet').textContent = net > 0 ? '+' + fmt(net) : net < 0 ? fmt(net) : '±$0';
+  $('#lastnet').textContent = net > 0 ? '+' + fmt(net) : net < 0 ? fmt(net) : '±£0';
   $('#lastnet').style.color = net > 0 ? '#9fe6a8' : net < 0 ? '#ff9d93' : '#ffe07a';
   const tag = net > 0 ? `<span class="pos">+${fmt(net)}</span>` : net < 0 ? `<span class="neg">${fmt(net)}</span>` : 'push';
   const hs = hands.map(h => h.cards.map(cname).join(' ') + ` (${hv(h.cards).t})`).join(' | ');
@@ -913,7 +913,7 @@ document.querySelectorAll('#insbar .act').forEach(b => b.onclick = () => { if (i
 function buildRack(){
   const r = $('#rack');
   [1,5,25,100,500,1000].forEach((v,i) => {
-    const b = document.createElement('button'); b.dataset.v = v; b.title = `$${v} chip (key ${i+1})`;
+    const b = document.createElement('button'); b.dataset.v = v; b.title = `£${v} chip (key ${i+1})`;
     b.innerHTML = stackHTML(v, {label: v>=1000 ? '1K' : String(v)});
     b.onclick = () => { S.chip = v; sfx.chip(); ui(); save(); };
     r.appendChild(b);
@@ -934,8 +934,8 @@ $('#helpClose').onclick = () => $('#help').classList.remove('open');
 $('#help').onclick = e => { if (e.target.id === 'help') $('#help').classList.remove('open'); };
 $('#resetBtn').onclick = () => {
   if (phase !== 'bet') return;
-  if (!confirm('Start over with a fresh $1,000 bankroll?')) return;
-  S.bank = 1000; S.bets = {}; S.last = {}; undo = []; renderChips(); ui(); save(); log('New bankroll: $1,000.');
+  if (!confirm('Start over with a fresh £1,000 bankroll?')) return;
+  S.bank = 1000; S.bets = {}; S.last = {}; undo = []; renderChips(); ui(); save(); log('New bankroll: £1,000.');
 };
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;

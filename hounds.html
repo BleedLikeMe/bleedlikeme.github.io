@@ -161,7 +161,7 @@ body.watching .o3,body.watching .o4,body.watching .o5{opacity:.4;pointer-events:
 const $ = id => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
 function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-const CUR = window.VF ? '$' : '£';   // casino chips are dollars
+const CUR = '£';
 const money = n => (n < -0.004 ? '-' : '') + CUR + Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -1439,7 +1439,6 @@ requestAnimationFrame(frame);
 if (window.VF) (function () {
   const running = () => (held ? held.phase : phase) === 'running';
   $('reset').style.display = 'none';
-  $('cur').textContent = '$';
   const back = document.createElement('button');
   back.textContent = '◀ Sports Lounge';
   back.title = 'Back to the Sports Lounge';

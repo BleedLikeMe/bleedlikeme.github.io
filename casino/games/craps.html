@@ -317,8 +317,8 @@ header p{margin:6px 0 0;font:600 12px Inter;letter-spacing:.35em;color:#c9a75d;t
 
 <div class="console">
   <div class="panel meters">
-    <div class="meter"><label>BANKROLL</label><div id="bank">$1,000</div></div>
-    <div class="meter"><label>ON TABLE</label><div id="ontable">$0</div></div>
+    <div class="meter"><label>BANKROLL</label><div id="bank">£1,000</div></div>
+    <div class="meter"><label>ON TABLE</label><div id="ontable">£0</div></div>
     <div class="meter pt"><label>POINT</label><div id="pointlbl">OFF</div></div>
   </div>
   <div class="panel rack" id="rack"></div>
@@ -421,7 +421,7 @@ const colX = {};
 function fmt(v){
   v = fl(v);
   const frac = Math.abs(v % 1) > 0.001;
-  return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:frac?2:0,maximumFractionDigits:2});
+  return (v < 0 ? '-£' : '£') + Math.abs(v).toLocaleString('en-GB',{minimumFractionDigits:frac?2:0,maximumFractionDigits:2});
 }
 function abbr(v){
   if (v >= 1e6) return (v/1e6).toFixed(v%1e6?1:0)+'M';
@@ -502,7 +502,7 @@ function build(){
 
   const on = document.createElement('div'); on.className='oddsNote'; on.innerHTML='TRUE<br>ODDS'; add(on);
   const ft = document.createElement('div'); ft.className='floorText';
-  ft.innerHTML = `<div class="brand">THE VELVET FELT</div><div class="limits">TABLE MINIMUM $1 · ODDS 3·4·5× · DON'T ODDS 6×</div>`;
+  ft.innerHTML = `<div class="brand">THE VELVET FELT</div><div class="limits">TABLE MINIMUM £1 · ODDS 3·4·5× · DON'T ODDS 6×</div>`;
   add(ft);
 
   // props
@@ -1023,7 +1023,7 @@ function buildRack(){
   const r = $('#rack');
   [1,5,25,100,500,1000].forEach((v,i) => {
     const b = document.createElement('button');
-    b.dataset.v = v; b.title = `$${v} chip (key ${i+1})`;
+    b.dataset.v = v; b.title = `£${v} chip (key ${i+1})`;
     b.innerHTML = stackHTML(v, {label: v>=1000?'1K':String(v)});
     b.onclick = () => { S.chip = v; sfx.chip(); updateUI(); save(); };
     r.appendChild(b);
@@ -1059,10 +1059,10 @@ $('#helpClose').onclick = () => $('#help').classList.remove('open');
 $('#help').onclick = e => { if (e.target.id === 'help') $('#help').classList.remove('open'); };
 $('#resetBtn').onclick = () => {
   if (rolling) return;
-  if (!confirm('Start over with a fresh $1,000 bankroll? All bets on the table are cleared.')) return;
+  if (!confirm('Start over with a fresh £1,000 bankroll? All bets on the table are cleared.')) return;
   S.bank = 1000; S.bets = {}; S.point = null; S.hist = []; S.stats = {rolls:0, made:0, outs:0, best:0}; undo = [];
   felt.querySelectorAll('[data-z]').forEach(el => el._sig = null);
-  log('New bankroll: $1,000. Coming out!'); render(); renderBoard(); save();
+  log('New bankroll: £1,000. Coming out!'); render(); renderBoard(); save();
 };
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;

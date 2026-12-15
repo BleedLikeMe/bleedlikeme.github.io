@@ -301,8 +301,8 @@ header p{margin:6px 0 0;font:600 12px Inter;letter-spacing:.35em;color:#c9a75d;t
 
 <div class="console">
   <div class="panel meters">
-    <div class="meter"><label>BANKROLL</label><div id="bank">$1,000</div></div>
-    <div class="meter"><label>ON TABLE</label><div id="ontable">$0</div></div>
+    <div class="meter"><label>BANKROLL</label><div id="bank">£1,000</div></div>
+    <div class="meter"><label>ON TABLE</label><div id="ontable">£0</div></div>
     <div class="meter"><label>LAST HAND</label><div id="lastnet">—</div></div>
   </div>
   <div class="panel rack" id="rack"></div>
@@ -417,7 +417,7 @@ let busy = false, undo = [], shownBank = S.bank, SCALE = 1, tableCards = [], rev
 /* ---------------- helpers ---------------- */
 function fmt(v){
   v = fl(v); const frac = Math.abs(v % 1) > .001;
-  return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:frac?2:0,maximumFractionDigits:2});
+  return (v < 0 ? '-£' : '£') + Math.abs(v).toLocaleString('en-GB',{minimumFractionDigits:frac?2:0,maximumFractionDigits:2});
 }
 function abbr(v){
   if (v >= 1000) return (v/1000).toFixed(v%1000?1:0).replace(/\.0$/,'')+'K';
@@ -768,7 +768,7 @@ function settle(P, B, before){
   S.hist.push({w, pt, bt, pp:pPair, bp:bPair, nat:pNat||bNat});
   renderRoads();
   const net = fl(S.bank - before);
-  $('#lastnet').textContent = net > 0 ? '+' + fmt(net) : net < 0 ? fmt(net) : (before > S.bank - 1e-9 && Math.abs(net) < .005 ? '±$0' : '—');
+  $('#lastnet').textContent = net > 0 ? '+' + fmt(net) : net < 0 ? fmt(net) : (before > S.bank - 1e-9 && Math.abs(net) < .005 ? '±£0' : '—');
   $('#lastnet').style.color = net > 0 ? '#9fe6a8' : net < 0 ? '#ff9d93' : '#ffe07a';
   const netTxt = net > 0 ? `<span class="pos">+${fmt(net)}</span>` : net < 0 ? `<span class="neg">${fmt(net)}</span>` : 'no action';
   const res = w==='T' ? `Tie ${pt}` : `${w==='P'?'Player':'Banker'} wins ${Math.max(pt,bt)}–${Math.min(pt,bt)}`;
@@ -982,7 +982,7 @@ felt.addEventListener('mouseover', e => {
 function buildRack(){
   const r = $('#rack');
   [1,5,25,100,500,1000].forEach((v,i) => {
-    const b = document.createElement('button'); b.dataset.v = v; b.title = `$${v} chip (key ${i+1})`;
+    const b = document.createElement('button'); b.dataset.v = v; b.title = `£${v} chip (key ${i+1})`;
     b.innerHTML = stackHTML(v, {label: v>=1000 ? '1K' : String(v)});
     b.onclick = () => { S.chip = v; sfx.chip(); ui(); save(); };
     r.appendChild(b);
@@ -1011,9 +1011,9 @@ $('#shuffleBtn').onclick = async () => {
 };
 $('#resetBtn').onclick = () => {
   if (busy) return;
-  if (!confirm('Start over with a fresh $1,000 bankroll? Bets on the table are cleared.')) return;
+  if (!confirm('Start over with a fresh £1,000 bankroll? Bets on the table are cleared.')) return;
   S.bank = 1000; S.bets = {}; S.last = {}; undo = []; S.hands = 0;
-  renderChips(); ui(); save(); log('New bankroll: $1,000.');
+  renderChips(); ui(); save(); log('New bankroll: £1,000.');
 };
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;

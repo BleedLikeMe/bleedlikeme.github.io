@@ -205,7 +205,7 @@ canvas#fx{position:absolute;inset:0;pointer-events:none;z-index:45}
 <div class="stageWrap"><div class="scaleBox" id="scaleBox"><div class="scaler" id="scaler">
   <div class="cab" id="cab">
     <div class="topper"><div class="bulbs"></div><div class="title" id="title">Lucky Sevens</div><div class="tag" id="tag"></div>
-      <div class="jp" id="jp"><small>PROGRESSIVE</small><b id="jpVal">$5,000</b></div>
+      <div class="jp" id="jp"><small>PROGRESSIVE</small><b id="jpVal">£5,000</b></div>
       <div class="fs" id="fsBox"><small id="fsLbl">FREE SPINS</small><b id="fsVal">0 / 10</b></div>
     </div>
     <div class="window" id="window">
@@ -216,9 +216,9 @@ canvas#fx{position:absolute;inset:0;pointer-events:none;z-index:45}
     </div>
     <div class="msg" id="msg">PLACE YOUR BET AND SPIN</div>
     <div class="belly">
-      <div class="lcd"><label>CREDIT</label><b id="credit">$0</b><small id="creditSub">chips in hand</small></div>
-      <div class="lcd"><label>TOTAL BET</label><b id="betVal">$5</b><small id="betSub"></small></div>
-      <div class="lcd win"><label>WIN</label><b id="winVal">$0</b><small id="winSub">&nbsp;</small></div>
+      <div class="lcd"><label>CREDIT</label><b id="credit">£0</b><small id="creditSub">chips in hand</small></div>
+      <div class="lcd"><label>TOTAL BET</label><b id="betVal">£5</b><small id="betSub"></small></div>
+      <div class="lcd win"><label>WIN</label><b id="winVal">£0</b><small id="winSub">&nbsp;</small></div>
       <button class="cb" id="infoBtn">PAY<br>TABLE</button>
       <button class="cb blue" id="linesBtn">LINES<br><span id="linesN">5</span></button>
       <button class="cb" id="betDn">BET<br>−</button>
@@ -445,7 +445,7 @@ if (window.VF) S.bank = VF.chips;
 let spinning = false, feature = false, auto = 0, SCALE = 1, grids = {}, reelEls = [], anims = [], showLoop = null, shownBank = S.bank, slam = false;
 const M = () => MACHINES[S.machine];
 const fl = v => Math.floor(v*100 + 1e-6)/100;
-function fmt(v){ v = fl(v); const f = Math.abs(v%1) > .001; return (v<0?'-$':'$') + Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:f?2:0,maximumFractionDigits:2}); }
+function fmt(v){ v = fl(v); const f = Math.abs(v%1) > .001; return (v<0?'-£':'£') + Math.abs(v).toLocaleString('en-GB',{minimumFractionDigits:f?2:0,maximumFractionDigits:2}); }
 function rng(){ const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; }
 const sp = ms => ms * (S.fast ? .5 : 1);
 const wait = ms => new Promise(r => setTimeout(r, sp(ms)));
@@ -486,7 +486,7 @@ function selectMachine(id){
   buildTabs();
   $('#fsBox').classList.remove('on');
   setMsg(id === 'classic' ? 'PULL THE LEVER OR PRESS SPIN' : 'PLACE YOUR BET AND SPIN');
-  $('#winVal').textContent = '$0'; $('#winSub').innerHTML = '&nbsp;';
+  $('#winVal').textContent = '£0'; $('#winSub').innerHTML = '&nbsp;';
   ui(); fit();
 }
 const cellHTML = (m, s) => `<div class="cell" style="height:${CELL[m.id][1]}px">${svgOf(m, s)}</div>`;
@@ -637,7 +637,7 @@ function winLabel(m, w){
 }
 async function present(m, res, win, bet, opts={}, mult=1){
   const ws = res.wins;
-  if (!ws.length){ setMsg(feature ? 'NO WIN' : 'SPIN AGAIN!'); $('#winVal').textContent = '$0'; return; }
+  if (!ws.length){ setMsg(feature ? 'NO WIN' : 'SPIN AGAIN!'); $('#winVal').textContent = '£0'; return; }
   // all wins at once
   drawLines(ws);
   document.querySelectorAll('.cell').forEach(c => c.classList.add('dim'));
@@ -678,7 +678,7 @@ function countUp(amount, dur){
 let slamCount = false;
 async function bigWin(win, ratio, jackpot){
   const title = jackpot ? 'JACKPOT!' : ratio >= 100 ? 'EPIC WIN!' : ratio >= 40 ? 'MEGA WIN!' : 'BIG WIN!';
-  overlay(`<div class="bigwin"><h2>${title}</h2><div class="amt" id="bwAmt">$0</div></div>`);
+  overlay(`<div class="bigwin"><h2>${title}</h2><div class="amt" id="bwAmt">£0</div></div>`);
   sfx.fanfare(); coinShower(jackpot ? 7000 : ratio >= 40 ? 5000 : 3200);
   const t0 = performance.now(), dur = sp(jackpot ? 5000 : ratio >= 40 ? 4000 : 2800);
   await new Promise(res => {
@@ -745,7 +745,7 @@ async function pickBonus(m, f, bet){
   let picks = f.picks, total = 0;
   overlay(`<h2>POT OF GOLD</h2><p>PICK <b id="pkLeft">${picks}</b> GOLD COINS · EACH REVEALS A MULTIPLIER OF YOUR ${fmt(bet)} BET</p>
     <div class="coins" id="coins">${values.map((v,i) => `<button class="coin" data-i="${i}"><div class="in"><div class="f">☘</div><div class="b">×${v}</div></div></button>`).join('')}</div>
-    <p>BONUS WIN <span class="amt" id="pkTot" style="font-size:40px">$0</span></p>`);
+    <p>BONUS WIN <span class="amt" id="pkTot" style="font-size:40px">£0</span></p>`);
   await new Promise(res => {
     $('#coins').onclick = e => {
       const c = e.target.closest('.coin'); if (!c || c.classList.contains('flip') || picks <= 0) return;
@@ -951,7 +951,7 @@ $('#arm').onclick = () => {
 $('#help').onclick = e => { if (e.target.id === 'help') $('#help').classList.remove('open'); };
 const tg = (id, key) => { const e = $(id); e.checked = S[key]; e.onchange = () => { S[key] = e.checked; save(); }; };
 tg('#fastTgl','fast'); tg('#sndTgl','sound');
-$('#resetBtn').onclick = () => { if (spinning || feature) return; if (!confirm('Reset your credit to $1,000?')) return; S.bank = 1000; save(); ui(); log('New bankroll: $1,000.'); };
+$('#resetBtn').onclick = () => { if (spinning || feature) return; if (!confirm('Reset your credit to £1,000?')) return; S.bank = 1000; save(); ui(); log('New bankroll: £1,000.'); };
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if ($('#help').classList.contains('open')){ if (e.key === 'Escape' || e.key.toLowerCase() === 'i') $('#help').classList.remove('open'); return; }
