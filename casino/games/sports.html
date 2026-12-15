@@ -866,6 +866,227 @@ function showTab(t){ $('#tabSlip').classList.toggle('on', t === 'slip'); $('#tab
 $('#tabSlip').onclick = () => showTab('slip');
 $('#tabBets').onclick = () => showTab('bets');
 
+/* ================= football: the pictures ================= */
+// The match itself is only genSoccer()'s goal list: that drives the score, the markets and settlement, and
+// nothing here changes it. The big screen shows a play-by-play generated from the same seed: passes,
+// dribbles, tackles, throw-ins, corners, shots saved or wide, and every goal hitting the net at the exact
+// moment the score changes (goal minute m lands at real second 2m, or 100 + 2(m - 45) after half-time).
+// It is all a pure function of the match clock, so anyone tuning in mid-match sees the same game.
+const FB_FORM = [[60,205],[175,85],[160,165],[160,245],[175,325],[330,80],[310,170],[310,240],[330,330],[450,165],[460,245]];   // 4-4-2, attacking right
+const FB_W = [0,.75,.75,.75,.75,1,1,1,1,1.05,1.05];
+const FB_NUM = [1,2,5,6,3,7,4,8,11,9,10];
+const fbGoalE = m => m <= 45 ? 2*m : 100 + 2*(m - 45);
+const fbDir = (side, half) => (side === 0) === (half === 0) ? 1 : -1;      // home attack right in the first half, then change ends
+const fbX = x => Math.max(48, Math.min(952, x)), fbY = y => Math.max(32, Math.min(378, y));
+const fbSmooth = x => { x = Math.max(0, Math.min(1, x)); return x*x*(3 - 2*x); };
+const fbLerp = (p, q, k) => [p[0] + (q[0] - p[0])*k, p[1] + (q[1] - p[1])*k];
+// Where a side's eleven stand for a ball position: the block slides with the ball, further up when it has it.
+// ko (0..1) pulls everyone back into their own half for a kick-off.
+function fbBase(side, half, ball, poss, ko){
+  const d = fbDir(side, half), bx = d > 0 ? ball[0] : 1000 - ball[0], by = ball[1];
+  let s = Math.max(-90, Math.min(330, (bx - 480)*.55 + (poss === side ? 50 : -10)));
+  if (ko) s = s*(1 - ko) - 40*ko;
+  return FB_FORM.map(([x, y], i) => {
+    let px, py;
+    if (!i){ px = 60 + Math.max(0, Math.min(22, (bx - 300)*.03)); py = Math.max(178, Math.min(232, 205 + (by - 205)*.35)); }
+    else { px = x + s*FB_W[i]; py = y + (by - 205)*.3; if (ko) px = Math.min(px, 478 + (1 - ko)*700); }
+    px = Math.max(52, Math.min(948, px));
+    if (i && side) py += 13;                                   // the away side stands slightly off its markers so shirts don't sit on top of each other
+    return [d > 0 ? px : 1000 - px, Math.max(36, Math.min(374, py))];
+  });
+}
+function fbPlay(ev){
+  if (ev._play) return ev._play;
+  const r = rngFor('play:' + ev.n), acts = [];
+  const nm = s => (s ? ev.away : ev.home).name;
+  const rnd = (a, b) => a + r()*(b - a);
+  const goals = ev.goals.map(g => ({e: fbGoalE(g.m), s: g.s})).sort((a, b) => a.e - b.e);
+  goals.forEach(g => g.half = g.e <= 90 ? 0 : 1);
+  const first = r() < .5 ? 0 : 1;
+  let half = 0, t = 0, ball = [500, 205], poss = first, car = 9, lastKo = -99, cap = Infinity;
+  // one piece of play: the ball goes from where it is to b; px (of `side`) plays it, rx (of `rs`) ends up with it
+  function push(kind, dur, b, o){
+    o = o || {};
+    if (cap < Infinity) dur = Math.min(dur, Math.max(.15, cap - t));
+    const a = {t0: t, t1: t + dur, a: ball, b, kind, side: o.side !== undefined ? o.side : poss, px: o.px !== undefined ? o.px : car,
+      rx: o.rx !== undefined ? o.rx : -1, rs: o.rs !== undefined ? o.rs : poss, h: o.h || 0, txt: o.txt || '', ko: lastKo, half,
+      shot: o.shot ? 1 : 0, on: o.on ? 1 : 0};
+    acts.push(a); t = a.t1; ball = b;
+    if (a.rx >= 0){ car = a.rx; poss = a.rs; }
+    return a;
+  }
+  function nearest(side, p){
+    const B = fbBase(side, half, ball, poss, 0); let bi = 1, bd = 1e9;
+    for (let i = 1; i <= 10; i++){ const d = Math.hypot(B[i][0] - p[0], B[i][1] - p[1]); if (d < bd){ bd = d; bi = i; } }
+    return bi;
+  }
+  function pickMate(){
+    const B = fbBase(poss, half, ball, poss, 0), d = fbDir(poss, half), c = [];
+    let tot = 0;
+    for (let i = 1; i <= 10; i++){
+      if (i === car) continue;
+      const dx = (B[i][0] - ball[0])*d, dist = Math.hypot(B[i][0] - ball[0], B[i][1] - ball[1]);
+      if (dist < 55 || dist > 380) continue;
+      const w = dx > 0 ? 1 + dx/120 : .45; c.push([i, w]); tot += w;
+    }
+    if (!c.length) return null;
+    let x = r()*tot, k = 0; for (; k < c.length - 1; k++){ x -= c[k][1]; if (x <= 0) break; }
+    const i = c[k][0]; return [i, [fbX(B[i][0] + rnd(-18, 18)), fbY(B[i][1] + rnd(-18, 18))]];
+  }
+  const dist = b => Math.hypot(b[0] - ball[0], b[1] - ball[1]);
+  function dribble(dur){ const d = fbDir(poss, half), b = [fbX(ball[0] + d*rnd(35, 85)*(dur ? dur/.7 : 1)), fbY(ball[1] + rnd(-35, 35))]; push('drib', dur || rnd(.5, .9), b, {rx: car}); }
+  function pass(txt){ const m = pickMate(); if (!m) return dribble(); const [i, b] = m, L = dist(b); push('pass', Math.max(.35, L/380), b, {rx: i, h: L > 280 ? 45 : 0, txt}); }
+  function intercept(){
+    const m = pickMate(); if (!m) return dribble();
+    const k = rnd(.45, .75), p = [ball[0] + (m[1][0] - ball[0])*k, ball[1] + (m[1][1] - ball[1])*k], o = 1 - poss;
+    push('pass', Math.max(.3, dist(p)/380), p, {rx: nearest(o, p), rs: o, txt: `Intercepted · ${nm(o)}`});
+  }
+  function longBall(){                       // keeper or defender launches it forward
+    const B = fbBase(poss, half, ball, poss, 0), i = 5 + Math.floor(r()*6), b = [fbX(B[i][0] + rnd(-30, 30)), fbY(B[i][1] + rnd(-30, 30))], L = dist(b);
+    if (r() < .3){ const o = 1 - poss; push('pass', Math.max(.6, L/420), b, {rx: nearest(o, b), rs: o, h: 70, txt: `Long ball, won by ${nm(o)}`}); }
+    else push('pass', Math.max(.6, L/420), b, {rx: i, h: 70, txt: 'Long ball upfield'});
+  }
+  function throwIn(){
+    const d = fbDir(poss, half), b = [fbX(ball[0] + d*rnd(10, 60)), ball[1] < 205 ? 27 : 383];
+    push('out', Math.max(.35, dist(b)/300), b, {txt: 'Out of play'});
+    const o = 1 - poss; push('hold', 1, b, {px: -1, rx: nearest(o, b), rs: o, txt: `Throw-in · ${nm(o)}`});
+    pass();
+  }
+  function shot(header){
+    const d = fbDir(poss, half), gx = d > 0 ? 960 : 40, o = 1 - poss, who = nm(poss), x = r(), kind = header ? 'header' : 'shot', w = header ? 'Header' : 'Shot';
+    if (x < .45){
+      const b = [gx - d*rnd(6, 16), rnd(185, 225)];
+      push(kind, rnd(.35, .5), b, {rx: 0, rs: o, txt: `${w}! Saved · ${who}`, shot: 1, on: 1});
+      push('hold', .9, b, {px: 0, rx: 0, txt: 'Keeper gathers'});
+      longBall();
+    } else if (x < .8){
+      const over = r() < .4, b = [gx + d*30, over ? rnd(192, 218) : (r() < .5 ? rnd(125, 172) : rnd(238, 285))];
+      push(kind, rnd(.4, .55), b, {h: over ? 40 : 0, txt: `${over ? 'Over the bar' : 'Wide'} · ${who}`, shot: 1});
+      const gk = [gx - d*55, 205];
+      push('place', .6, gk, {px: -1, rx: 0, rs: o, txt: 'Goal kick'});
+      push('hold', .6, gk, {px: 0, rx: 0, txt: 'Goal kick'});
+      longBall();
+    } else {
+      const cy = r() < .5 ? 27 : 383, b = [gx - d*4, cy];
+      push(kind, rnd(.4, .6), b, {txt: `${w}! Blocked for a corner · ${who}`, shot: 1});
+      const taker = cy < 205 ? 5 : 8;
+      push('hold', 1.3, b, {px: -1, rx: taker, txt: `Corner · ${who}`});
+      const tgt = [gx - d*rnd(70, 110), rnd(175, 235)], j = r() < .5 ? 9 : 10;
+      push('pass', .9, tgt, {rx: j, h: 60, txt: 'Corner swung in'});
+      if (r() < .55) shot(true);
+      else { const k = nearest(o, tgt); push('tackle', .25, tgt, {rx: k, rs: o, txt: `Cleared · ${nm(o)}`}); longBall(); }
+    }
+  }
+  function kickoff(){
+    ball = [500, 205];
+    push('ko', 1.3, [500, 205], {px: -1, rx: 9, rs: poss, txt: `Kick-off · ${nm(poss)}`});
+    lastKo = t;
+    const B = fbBase(poss, half, ball, poss, 1);
+    push('pass', .6, [B[6][0], B[6][1]], {rx: 6});
+  }
+  function scoreGoal(g){
+    const s = g.s, d = fbDir(s, half), gx = d > 0 ? 960 : 40;
+    if (g.e - t > .25){
+      if (poss !== s){
+        if (g.e - t > 1.4){ const j = nearest(s, ball); push('tackle', .45, [fbX(ball[0] + rnd(-12, 12)), ball[1]], {rx: j, rs: s, txt: `Won back by ${nm(s)}`}); }
+        else { car = nearest(s, ball); poss = s; }
+      }
+      const win = g.e - t, sd = Math.min(.5, Math.max(.2, win*.3)), build = win - sd;
+      const spot = [gx - d*rnd(100, 180), rnd(130, 280)];
+      if (build > 1.8){
+        const mid = [fbX((ball[0] + spot[0])/2 + rnd(-20, 20)), fbY(rnd(90, 320))];
+        push('pass', build/2, mid, {rx: r() < .5 ? 6 : 7, txt: `${nm(s)} on the attack`});
+      }
+      if (g.e - sd - t > .2) push('pass', g.e - sd - t, spot, {rx: r() < .5 ? 9 : 10, txt: `${nm(s)} through on goal!`});
+      push('goal', Math.max(.05, g.e - t), [gx + d*12, rnd(190, 220)], {txt: `GOAL! ${nm(s)}`, shot: 1, on: 1});
+    } else if (g.e > t) push('goal', g.e - t, [gx + d*12, 205], {txt: `GOAL! ${nm(s)}`, shot: 1, on: 1});
+    t = Math.max(t, g.e);
+    const nx = goals.find(x => !x.done && x.half === half), room = (nx ? nx.e : (half ? 190 : 90)) - t;
+    push('cele', Math.max(.2, Math.min(3, room - (nx ? 2.4 : 0))), ball, {side: s, px: -1, txt: `GOAL! ${nm(s)}`});
+    poss = 1 - s; car = 9;
+  }
+  for (half = 0; half < 2; half++){
+    const end = half ? 190 : 90;
+    t = half ? 100 : 0; poss = half ? 1 - first : first; car = 9;
+    kickoff();
+    while (t < end - .05){
+      const g = goals.find(x => !x.done && x.half === half);
+      if (g && g.e - t <= 4.8){ g.done = true; cap = Infinity; scoreGoal(g); const nx = goals.find(x => !x.done && x.half === half); if (t < end - 2 && (!nx || nx.e - t > 2.1)) kickoff(); continue; }
+      const limit = g ? g.e - 4.8 : end, room = limit - t;
+      cap = limit;
+      if (room < .45){ dribble(room); continue; }
+      const d = fbDir(poss, half), prog = d > 0 ? (ball[0] - 40)/920 : (960 - ball[0])/920, x = r();
+      if (room > 6.5 && prog > .62 && x < .36) shot(false);
+      else if (room > 4 && x < .05) throwIn();
+      else if (x < .16) intercept();
+      else if (x < .42) dribble();
+      else pass();
+      cap = Infinity;
+    }
+  }
+  // running totals for the stats panel
+  const pos = [0, 0], sh = [0, 0], on = [0, 0];
+  for (const a of acts){
+    a.pos = [pos[0], pos[1]]; a.sh = [sh[0], sh[1]]; a.onT = [on[0], on[1]];
+    if (a.kind === 'pass' || a.kind === 'drib' || a.kind === 'hold') pos[a.side] += a.t1 - a.t0;
+    if (a.shot){ sh[a.side]++; if (a.on) on[a.side]++; }
+  }
+  return ev._play = acts;
+}
+function fbScene(ev, t){
+  const acts = fbPlay(ev), e = (t - ev.start)/1000;
+  let lo = 0, hi = acts.length - 1;
+  while (lo < hi){ const m = (lo + hi + 1) >> 1; if (acts[m].t0 <= e) lo = m; else hi = m - 1; }
+  const a = acts[lo], idx = lo;
+  if (e < 0 || !a || e >= a.t1){          // before kick-off, half-time, full time: lined up, ball on the spot
+    const half = e > 95 ? 1 : 0;
+    return {ball: [500, 205], h: 0, players: [0, 1].map(s => fbBase(s, half, [500, 205], -1, 1)), a: null, idx, half};
+  }
+  const p = Math.max(0, Math.min(1, (e - a.t0)/((a.t1 - a.t0) || 1))), half = a.half;
+  const q = a.kind === 'pass' || a.kind === 'shot' || a.kind === 'header' || a.kind === 'goal' ? 1 - Math.pow(1 - p, 1.5) : p;
+  const ball = fbLerp(a.a, a.b, q), h = a.h*4*p*(1 - p);
+  const poss = a.kind === 'cele' ? -1 : a.side;
+  const koW = a.kind === 'ko' ? 1 : 1 - fbSmooth((e - a.ko)/1.6);
+  const P = [0, 1].map(s => fbBase(s, half, ball, poss, koW > 0 ? koW : 0));
+  // the nearest defenders press the ball
+  if (poss >= 0){
+    const D = P[1 - poss];
+    for (let i = 1; i <= 10; i++){ const dd = Math.hypot(D[i][0] - ball[0], D[i][1] - ball[1]), k = .55*Math.exp(-dd*dd/(2*110*110)); if (dd > 16) D[i] = fbLerp(D[i], ball, k*(1 - 16/dd)); }
+  }
+  if (a.kind === 'cele'){             // scorers run off to celebrate, then everyone walks back
+    const d = fbDir(a.side, half), gx = d > 0 ? 960 : 40, w = Math.sin(Math.PI*p)*.85;
+    P[a.side].forEach((pp, i) => { if (i >= 5) P[a.side][i] = fbLerp(pp, [gx - d*(80 + (i - 5)*12), 60 + (i - 5)*9], w); });
+  }
+  if (a.px >= 0 && a.px === a.rx && a.side === a.rs){ const d = fbDir(a.side, half); P[a.side][a.px] = [ball[0] - d*9, ball[1] + 3]; }
+  else {
+    if (a.px >= 0) P[a.side][a.px] = fbLerp(a.a, P[a.side][a.px], fbSmooth(p));
+    if (a.rx >= 0) P[a.rs][a.rx] = fbLerp(P[a.rs][a.rx], a.b, fbSmooth(p));
+  }
+  return {ball, h, players: P, a, idx, half, e};
+}
+function fbStats(ev, sc){
+  const acts = fbPlay(ev), a = sc.a || acts[Math.min(acts.length - 1, sc.idx)];
+  if (!a) return null;
+  const pos = [a.pos[0], a.pos[1]], sh = [a.sh[0], a.sh[1]], on = [a.onT[0], a.onT[1]];
+  if (sc.a){ if (a.kind === 'pass' || a.kind === 'drib' || a.kind === 'hold') pos[a.side] += Math.max(0, sc.e - a.t0); }
+  else if (sc.idx >= 0 && acts[sc.idx] && acts[sc.idx].t1 <= (sc.e || 999)){ const l = acts[sc.idx]; if (l.kind === 'pass' || l.kind === 'drib' || l.kind === 'hold') pos[l.side] += l.t1 - l.t0; if (l.shot){ sh[l.side]++; if (l.on) on[l.side]++; } }
+  const tot = pos[0] + pos[1] || 1;
+  return {pos: [Math.round(pos[0]/tot*100), 100 - Math.round(pos[0]/tot*100)], sh, on};
+}
+function fbCaption(ev, sc){
+  const acts = fbPlay(ev);
+  for (let k = sc.idx; k >= 0 && k > sc.idx - 6; k--){ const a = acts[k]; if (sc.e !== undefined && sc.e - a.t0 > 3) break; if (a.txt) return a.txt; }
+  return sc.a ? `${(sc.a.side ? ev.away : ev.home).name} in possession` : '';
+}
+const fbLum = c => { const n = parseInt(c.slice(1), 16); return .299*(n >> 16) + .587*((n >> 8) & 255) + .114*(n & 255); };
+const fbCDist = (a, b) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); return Math.hypot((x >> 16) - (y >> 16), ((x >> 8) & 255) - ((y >> 8) & 255), (x & 255) - (y & 255)); };
+function fbKits(ev){
+  const h = ev.home.color; let a = ev.away.color;
+  if (fbCDist(h, a) < 140) a = fbCDist(h, ev.away.color2) >= 140 ? ev.away.color2 : (fbLum(h) > 128 ? '#111111' : '#ffffff');
+  const gk = ['#ffd23f','#ff7a00','#c0c0c0','#e2007a','#00c8e0','#7a5cff'].filter(c => fbCDist(c, h) > 120 && fbCDist(c, a) > 120);
+  return [h, a, gk[0] || '#ffd23f', gk[1] || '#c0c0c0'];
+}
+
 /* ================= big screen ================= */
 let tvKey = null, tvSport = null, tvBuilt = '', goalUntil = 0, lastGoals = -1;
 function pickTV(evs, t){
@@ -885,8 +1106,10 @@ const PITCH = `<svg viewBox="0 0 1000 410" preserveAspectRatio="xMidYMid slice" 
   <defs><pattern id="stripes" width="100" height="410" patternUnits="userSpaceOnUse"><rect width="50" height="410" fill="#1f8a3a"/><rect x="50" width="50" height="410" fill="#1a7d34"/></pattern></defs>
   <rect width="1000" height="410" fill="url(#stripes)"/>
   <g fill="none" stroke="rgba(255,255,255,.75)" stroke-width="3"><rect x="40" y="25" width="920" height="360"/><line x1="500" y1="25" x2="500" y2="385"/><circle cx="500" cy="205" r="55"/><rect x="40" y="110" width="120" height="190"/><rect x="840" y="110" width="120" height="190"/><rect x="40" y="160" width="40" height="90"/><rect x="920" y="160" width="40" height="90"/><rect x="22" y="180" width="18" height="50"/><rect x="960" y="180" width="18" height="50"/></g>
+  <g fill="rgba(255,255,255,.18)"><rect x="22" y="180" width="18" height="50"/><rect x="960" y="180" width="18" height="50"/></g><g fill="#fff"><circle cx="40" cy="25" r="3"/><circle cx="960" cy="25" r="3"/><circle cx="40" cy="385" r="3"/><circle cx="960" cy="385" r="3"/></g>
   <circle cx="500" cy="205" r="4" fill="#fff"/>
-  <g id="ballG"><circle r="9" fill="#fff" stroke="#222" stroke-width="2"/><path d="M-4 -3 L0 -6 L4 -3 L3 2 L-3 2 Z" fill="#222"/></g>
+  <g id="fbPlayers"></g><ellipse id="ballSh" rx="8" ry="4" fill="rgba(0,0,0,.35)"/>
+  <g id="ballG"><circle r="8" fill="#fff" stroke="#222" stroke-width="2"/><path d="M-3.5 -2.5 L0 -5 L3.5 -2.5 L2.5 2 L-2.5 2 Z" fill="#222"/></g>
 </svg>`;
 function buildTV(ev, t){
   const sc = $('#screen');
@@ -894,11 +1117,14 @@ function buildTV(ev, t){
   if (ev.sport === 'soccer'){
     sc.innerHTML = PITCH + chan('VELVET SPORTS 1 · FOOTBALL') + `
       <div class="sbd" style="left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:stretch;border-radius:8px;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.6)">
-        <div style="padding:6px 12px;background:${ev.home.color};font:700 18px Oswald;text-shadow:0 1px 2px #000">${ev.home.short}</div>
+        <div style="padding:6px 12px;background:${fbKits(ev)[0]};font:700 18px Oswald;text-shadow:0 1px 2px #000">${ev.home.short}</div>
         <div id="tvScore" style="padding:6px 14px;background:#0a0f18;font:700 22px Oswald;letter-spacing:.06em">0 – 0</div>
-        <div style="padding:6px 12px;background:${ev.away.color};font:700 18px Oswald;text-shadow:0 1px 2px #000">${ev.away.short}</div>
+        <div style="padding:6px 12px;background:${fbKits(ev)[1]};font:700 18px Oswald;text-shadow:0 1px 2px #000">${ev.away.short}</div>
         <div id="tvClock" style="padding:6px 12px;background:#2bff88;color:#032312;font:700 18px Oswald"></div></div>
       <div class="sbd" id="tvFeed" style="left:18px;bottom:14px;font:500 13px Inter;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:8px;max-width:45%"></div>
+      <div class="sbd" id="tvStats" style="right:18px;bottom:14px;font:500 12px Inter;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:8px;text-align:right;line-height:1.5"></div>
+      <div class="sbd" id="tvCap" style="left:50%;top:64px;transform:translateX(-50%);font:700 14px Oswald;letter-spacing:.05em;background:rgba(0,0,0,.6);padding:5px 14px;border-radius:8px;white-space:nowrap;max-width:70%;overflow:hidden;text-overflow:ellipsis;display:none"></div>
+      <div class="sbd" id="tvHT" style="left:50%;top:44%;transform:translate(-50%,-50%);font:700 26px Oswald;letter-spacing:.2em;background:rgba(0,0,0,.6);padding:6px 18px;border-radius:10px;display:none"></div>
       <div class="sbd" id="tvPre" style="inset:0;display:none;place-items:center;background:rgba(0,0,0,.55);text-align:center"></div>
       <div id="tvGoal"></div>`;
   } else if (ev.sport === 'basket'){
@@ -936,6 +1162,11 @@ function buildTV(ev, t){
       <div class="sbd" id="tvComm" style="left:50%;bottom:14px;transform:translateX(-50%);font:700 15px Oswald;letter-spacing:.06em;background:rgba(0,0,0,.65);padding:6px 16px;border-radius:8px;white-space:nowrap"></div>
       <div class="sbd" id="tvPre" style="inset:0;display:none;place-items:center;background:rgba(0,0,0,.6);text-align:center"></div>`;
     $('#horses').innerHTML = ev.runners.map((x, i) => `<div class="horse run" data-h="${i}" style="position:absolute;left:0;top:${(22 + (i+.5)*(366/8))/410*100}%;width:9%;transform:translate(0,-60%);transition:none">${horseSVG(x)}</div>`).join('');
+  }
+  if (ev.sport === 'soccer'){
+    const kits = fbKits(ev), gk = [kits[2], kits[3]];
+    $('#fbPlayers').innerHTML = [0, 1].map(sd => FB_NUM.map((n, i) => { const c = i ? kits[sd] : gk[sd], tc = fbLum(c) > 140 ? '#111' : '#fff';
+      return `<g data-p="${sd}-${i}"><circle r="10" fill="${c}" stroke="rgba(0,0,0,.55)" stroke-width="2"/><text y="4" text-anchor="middle" font-family="Oswald" font-weight="700" font-size="11" fill="${tc}">${n}</text></g>`; }).join('')).join('');
   }
   tvBuilt = ev.key;
 }
@@ -1011,15 +1242,36 @@ function animateTV(){
         h.classList.toggle('run', s.st !== 'pre' && p < 1);
       });
     } else if (ev.sport === 'soccer'){
-      const s = soccerState(ev, t), g = document.getElementById('ballG');
-      if (g){
-        let x = 500, y = 205;
-        if (s.st === 'live'){
-          const k = t/1000, mo = Math.sin(k*.21 + ev.n) * .55 + Math.sin(k*.53 + ev.n*2) * .35;
-          x = 500 + mo*380 + Math.sin(k*1.7)*40; y = 205 + Math.sin(k*.9 + ev.n)*120 + Math.sin(k*2.3)*30;
-          if (t < goalUntil){ const last = ev.goals.filter(q => q.m <= Math.floor(s.m)).pop(); if (last){ x = last.s === 0 ? 955 : 45; y = 205; } }
+      const g = document.getElementById('ballG'), pl = document.getElementById('fbPlayers');
+      if (g && pl){
+        const sc = fbScene(ev, t), st = soccerState(ev, t);
+        g.setAttribute('transform', `translate(${sc.ball[0].toFixed(1)} ${(sc.ball[1] - sc.h).toFixed(1)}) scale(${(1 + sc.h/90).toFixed(3)})`);
+        document.getElementById('ballSh').setAttribute('transform', `translate(${sc.ball[0].toFixed(1)} ${(sc.ball[1] + 6).toFixed(1)})`);
+        // the scene is a pure function of time; on screen each player eases towards his spot, so the block
+        // shifting when possession changes reads as players running rather than jumping
+        const kids = pl.children, pn = performance.now(), dt = (pn - (animateTV.pt || 0))/1000, snap = !animateTV.pos || animateTV.key !== ev.key || dt > .5;
+        animateTV.pt = pn; animateTV.key = ev.key;
+        if (snap) animateTV.pos = [];
+        const a = sc.a;
+        for (let k = 0; k < kids.length; k++){
+          const sd = k < 11 ? 0 : 1, i = k % 11, tg = sc.players[sd][i], cur = animateTV.pos[k];
+          let pp = tg;
+          if (cur && !snap){
+            const inv = a && ((a.side === sd && a.px === i) || (a.rs === sd && a.rx === i)), rate = inv ? 22 : 5, k2 = 1 - Math.exp(-rate*dt);
+            pp = [cur[0] + (tg[0] - cur[0])*k2, cur[1] + (tg[1] - cur[1])*k2];
+            const mv = Math.hypot(pp[0] - cur[0], pp[1] - cur[1]), mx = (inv ? 900 : 260)*dt;
+            if (mv > mx && !inv) pp = [cur[0] + (pp[0] - cur[0])*mx/mv, cur[1] + (pp[1] - cur[1])*mx/mv];
+          }
+          animateTV.pos[k] = pp;
+          kids[k].setAttribute('transform', `translate(${pp[0].toFixed(1)} ${pp[1].toFixed(1)})`);
         }
-        g.setAttribute('transform', `translate(${x} ${y})`);
+        const cap = st.st === 'live' ? fbCaption(ev, sc) : '', ce = $('#tvCap');
+        if (ce && ce.textContent !== cap){ ce.textContent = cap; ce.style.display = cap ? '' : 'none'; }
+        const ht = $('#tvHT'), htt = st.st === 'ht' ? 'HALF TIME' : st.st === 'ft' ? 'FULL TIME' : '';
+        if (ht && ht.textContent !== htt){ ht.textContent = htt; ht.style.display = htt ? '' : 'none'; }
+        const fs = st.st === 'pre' ? null : fbStats(ev, sc), se = $('#tvStats');
+        const sh = fs ? `<span style="color:#8a9ab5">POSSESSION</span> <b>${fs.pos[0]}%</b> – <b>${fs.pos[1]}%</b><br><span style="color:#8a9ab5">SHOTS (ON TARGET)</span> <b>${fs.sh[0]} (${fs.on[0]})</b> – <b>${fs.sh[1]} (${fs.on[1]})</b>` : '';
+        if (se && se.dataset.k !== sh){ se.dataset.k = sh; se.innerHTML = sh; se.style.display = sh ? '' : 'none'; }
       }
     } else if (ev.sport === 'tennis'){
       const b = document.getElementById('tBall'), s = tennisState(ev, t);
