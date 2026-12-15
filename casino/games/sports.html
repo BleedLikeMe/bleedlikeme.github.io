@@ -218,9 +218,9 @@ const roundHalf = x => Math.floor(x) + .5;
 /* ================= static data ================= */
 const EPOCH = Date.UTC(2026, 0, 1);
 const SPORT = {
-  soccer:{name:'Football', league:'Velvet Premier League', period:150e3, offset:0},
+  soccer:{name:'Football', league:'Football', period:150e3, offset:0},
   basket:{name:'Basketball', league:'Velvet Basketball Association', period:180e3, offset:40e3},
-  tennis:{name:'Tennis', league:'Velvet Open · Hard Court', period:200e3, offset:80e3},
+  tennis:{name:'Tennis', league:'Tennis', period:200e3, offset:80e3},
   racing:{name:'Horse Racing', league:'Velvet Downs', period:120e3, offset:20e3},
 };
 const HORIZON = 15*60e3, LOOKBACK = 12*60e3, RESULTS_FOR = 4*60e3;
@@ -236,12 +236,51 @@ const ICON = {
 };
 const CLUB_COLORS = ['#c8102e','#1f4fbf','#f2c200','#138a3c','#6b2b94','#111111','#ff7a00','#00a3c8','#8a1538','#ffffff','#0b2a5a','#7ac143','#d4af37','#e2007a','#5a3a1a','#9aa0a8'];
 const mkTeams = (names, f) => names.map((n, i) => { const r = rngFor('team:' + n); return {name:n, short:n.split(' ')[0].slice(0,3).toUpperCase(), color:CLUB_COLORS[i % CLUB_COLORS.length], color2:CLUB_COLORS[(i*7+3) % CLUB_COLORS.length], ...f(r)}; });
-const SOCCER = mkTeams(['Harbour City','Northgate Rovers','Ashford Athletic','Kingsbridge United','Redmoor FC','Castleton Albion','Westvale Town','Port Lennox','Millbrook Wanderers','Stanmoor City','Eastwick Rangers','Highfield Villa','Brackwater United','Oakhurst Forest','Dunmore Celtic','Lowfield Athletic'],
-  r => ({att:.8 + r()*.42, def:.8 + r()*.42}));
+// Real leagues and clubs. Strength k (0..1) is a rough current standing within the league; att/def are
+// multipliers on goals scored/conceded (lower def = meaner defence). Colours are home shirt, then change kit.
+const mkClubs = (league, w, list) => ({league, w, teams: list.map(([name, short, color, color2, k]) => {
+  const r = rngFor('club:' + name);
+  return {name, short, color, color2, att: .78 + k*.5 + (r() - .5)*.06, def: 1.24 - k*.46 + (r() - .5)*.06};
+})});
+const SOCCER_LEAGUES = [
+  mkClubs('Premier League', 30, [
+    ['Arsenal','ARS','#db0007','#ffffff',.95],['Aston Villa','AVL','#7a003c','#95bfe5',.74],['Bournemouth','BOU','#da291c','#111111',.55],
+    ['Brentford','BRE','#e30613','#ffd200',.5],['Brighton','BHA','#0057b8','#ffcd00',.6],['Burnley','BUR','#6c1d45','#99d6ea',.25],
+    ['Chelsea','CHE','#034694','#ffffff',.82],['Crystal Palace','CRY','#1b458f','#c4122e',.58],['Everton','EVE','#003399','#ffffff',.45],
+    ['Fulham','FUL','#ffffff','#111111',.5],['Leeds United','LEE','#ffffff','#1d428a',.35],['Liverpool','LIV','#c8102e','#ffffff',.92],
+    ['Manchester City','MCI','#6cabdd','#1c2c5b',.93],['Manchester United','MUN','#da291c','#ffffff',.7],['Newcastle United','NEW','#241f20','#ffffff',.78],
+    ['Nottingham Forest','NFO','#dd0000','#ffffff',.55],['Sunderland','SUN','#eb172b','#111111',.35],['Tottenham Hotspur','TOT','#ffffff','#132257',.68],
+    ['West Ham United','WHU','#7a263a','#1bb1e7',.42],['Wolves','WOL','#fdb913','#231f20',.38]]),
+  mkClubs('Scottish Premiership', 25, [
+    ['Celtic','CEL','#018749','#ffffff',.92],['Rangers','RAN','#1b458f','#ffffff',.85],['Hearts','HEA','#8b1a32','#ffffff',.62],
+    ['Hibernian','HIB','#006a3d','#ffffff',.58],['Aberdeen','ABE','#e2001a','#ffffff',.55],['Motherwell','MOT','#f5a623','#7a1f2b',.45],
+    ['Dundee United','DUU','#f47b20','#111111',.45],['Dundee','DUN','#0b2c5a','#ffffff',.35],['St Mirren','STM','#111111','#ffffff',.38],
+    ['Kilmarnock','KIL','#1c3f94','#ffffff',.38],['Livingston','LVG','#ffd200','#111111',.3],['Falkirk','FAL','#0a2240','#ffffff',.35]]),
+  mkClubs('LaLiga', 15, [
+    ['Real Madrid','RMA','#ffffff','#2b2a6b',.95],['Barcelona','BAR','#a50044','#004d98',.95],['Atlético Madrid','ATM','#cb3524','#1b2a5c',.82],
+    ['Athletic Club','ATH','#ee2523','#111111',.65],['Real Sociedad','RSO','#0067b1','#ffffff',.55],['Villarreal','VIL','#ffe667','#005187',.68],
+    ['Real Betis','BET','#00954c','#ffffff',.6],['Sevilla','SEV','#ffffff','#d71920',.5],['Valencia','VAL','#ffffff','#ee3524',.45],['Girona','GIR','#cd2534','#ffffff',.45]]),
+  mkClubs('Serie A', 15, [
+    ['Inter','INT','#0068a8','#111111',.9],['AC Milan','MIL','#fb090b','#111111',.78],['Juventus','JUV','#111111','#ffffff',.8],
+    ['Napoli','NAP','#12a0d7','#ffffff',.85],['Roma','ROM','#8e1f2f','#f0bc42',.7],['Lazio','LAZ','#87d8f7','#0a2240',.62],
+    ['Atalanta','ATA','#1e71b8','#111111',.72],['Fiorentina','FIO','#592c82','#ffffff',.58],['Bologna','BOL','#1a2f48','#a21c26',.62],['Torino','TOR','#881f19','#ffffff',.45]]),
+  mkClubs('Bundesliga', 15, [
+    ['Bayern Munich','BAY','#dc052d','#ffffff',.97],['Borussia Dortmund','BVB','#fde100','#111111',.8],['Bayer Leverkusen','B04','#e32221','#111111',.8],
+    ['RB Leipzig','RBL','#ffffff','#dd0741',.72],['Eintracht Frankfurt','SGE','#111111','#e1000f',.68],['VfB Stuttgart','VFB','#ffffff','#e32219',.65],
+    ['SC Freiburg','SCF','#111111','#ffffff',.58],['VfL Wolfsburg','WOB','#65b32e','#ffffff',.5],['Union Berlin','FCU','#eb1923','#ffffff',.48],['Borussia Mönchengladbach','BMG','#ffffff','#111111',.5]]),
+];
 const BASKET = mkTeams(['Metro Comets','Bayside Sharks','Desert Kings','Lakeshore Storm','Iron City Titans','Coastal Waves','Mountain Hawks','Capital Monarchs','River Rapids','Summit Bears','Harbor Knights','Neon Foxes'],
   r => ({off:1.02 + r()*.14, def:.94 + r()*.12}));
-const PLAYERS = ['A. Marlowe','K. Castellanos','L. Brandt','T. Okafor','S. Vidal','M. Lindqvist','J. Hartley','R. Moreau','D. Kovacs','E. Nakamura','P. Silva','H. Ostrowski','C. Duval','N. Petrova','F. Romano','B. Achterberg']
-  .map(n => { const r = rngFor('pl:' + n); return {name:n, short:n.split(' ').pop().slice(0,3).toUpperCase(), sp:.58 + r()*.12}; });
+// Real players; sp is the chance of winning a point on serve, set from roughly where each stands on tour.
+const mkTour = list => list.map(([name, sp]) => ({name, short: name.split(' ').pop().slice(0,3).toUpperCase(), sp}));
+const TOURS = [
+  {league: 'ATP Tour · Hard Court', players: mkTour([['Jannik Sinner',.70],['Carlos Alcaraz',.70],['Novak Djokovic',.68],['Alexander Zverev',.67],['Taylor Fritz',.66],
+    ['Jack Draper',.65],['Ben Shelton',.65],['Alex de Minaur',.63],['Lorenzo Musetti',.63],['Holger Rune',.63],['Daniil Medvedev',.63],['Jakub Mensik',.63],
+    ['Casper Ruud',.62],['Joao Fonseca',.62],['Andrey Rublev',.62],['Tommy Paul',.62]])},
+  {league: 'WTA Tour · Hard Court', players: mkTour([['Aryna Sabalenka',.64],['Iga Swiatek',.63],['Coco Gauff',.61],['Elena Rybakina',.63],['Jessica Pegula',.60],
+    ['Mirra Andreeva',.61],['Jasmine Paolini',.59],['Madison Keys',.60],['Qinwen Zheng',.60],['Amanda Anisimova',.60],['Emma Raducanu',.58],['Katie Boulter',.57],
+    ['Paula Badosa',.58],['Elina Svitolina',.58],['Belinda Bencic',.58],['Karolina Muchova',.59]])},
+];
 const HORSES = ['Velvet Thunder','Midnight Sonnet','Copper Kettle','Lucky Bramble','Silver Lining','Duke of Mischief','Paper Lantern','Northern Gale','Rose Quartz','Biscuit Tin','Harbour Lights','Tinker Taylor','Morning Glory','Brass Monkey','Saffron Sky','Crimson Tide Away','Whisky Galore','Pocket Watch','Iron Duchess','Gentle Breeze','Lord of Misrule','Bramble Jelly','Quick Fox','Moonlit Bay','Sugar Plum','Highland Fling','Cobalt Dream','Old Rascal','Jolly Roger Two','Marmalade','Storm Petrel','Golden Hind','Velvet Glove','Sea Shanty','Hopscotch','Tall Story','Night Owl','Kettle Drum','Blue Danube','Fair Weather'];
 const RACE_NAMES = ['Velvet Stakes','Gold Cup Trial','Maiden Plate','Sprint Handicap','Felt Mile','Chairman\'s Trophy','Juvenile Stakes','Lantern Handicap','Midnight Derby','Copper Classic'];
 const DISTS = ['5f','6f','7f','1m','1m 2f','1m 4f'];
@@ -260,12 +299,14 @@ function getEvent(key){
 const slotStart = (sport, n) => EPOCH + SPORT[sport].offset + n*SPORT[sport].period;
 
 function genSoccer(n){
-  const r = rngFor('soccer:' + n), [hi, ai] = pick2(r, SOCCER.length), H = SOCCER[hi], A = SOCCER[ai];
+  const lr = rngFor('sleague:' + n)(), tw = SOCCER_LEAGUES.reduce((a, L) => a + L.w, 0);
+  let x = lr*tw, L = SOCCER_LEAGUES[0]; for (const q of SOCCER_LEAGUES){ x -= q.w; if (x <= 0){ L = q; break; } }
+  const r = rngFor('soccer:' + n), [hi, ai] = pick2(r, L.teams.length), H = L.teams[hi], A = L.teams[ai];
   const lh = 1.42*H.att*A.def*1.08, la = 1.42*A.att*H.def*.92;
   const goals = [];
   for (let m=1; m<=90; m++){ if (r() < lh/90) goals.push({m, s:0}); if (r() < la/90) goals.push({m, s:1}); }
   const start = slotStart('soccer', n);
-  return {start, end:start + 190e3, settleAt:start + 190e3, home:H, away:A, lh, la, goals, name:`${H.name} v ${A.name}`};
+  return {start, end:start + 190e3, settleAt:start + 190e3, home:H, away:A, lh, la, goals, league:L.league, name:`${H.name} v ${A.name}`};
 }
 function soccerState(ev, t){
   const e = (t - ev.start)/1000;
@@ -343,7 +384,8 @@ function basketState(ev, t){
   const e = (t - ev.start)/BMIN;
   if (e < 0) return {st:'pre', m:0, sc:[0,0], clock:''};
   if (e >= ev.mins) { const f = ev.cum[ev.mins]; return {st:'ft', m:ev.mins, sc:[...f], clock: ev.mins > 48 ? 'FT/OT' : 'FT'}; }
-  const m = Math.floor(e), sc = [...ev.cum[m]];
+  const m = Math.floor(e), sc = [...ev.cum[m]], u4 = (e - m)*4, BP = bkPlay(ev);
+  for (let j = 0; j < 4; j++){ const q = BP[m*4 + j]; if (q && u4 >= j + BK_SCORE) sc[q.side] += q.pts; }
   let label;
   if (m < 48){ const q = Math.floor(m/12) + 1, left = 12 - (e - (q-1)*12); label = `Q${q} ${Math.floor(left)}:${String(Math.floor((left % 1)*60)).padStart(2,'0')}`; }
   else { const ot = Math.floor((m - 48)/5) + 1, left = 5 - (e - 48 - (ot-1)*5); label = `OT${ot > 1 ? ot : ''} ${Math.floor(left)}:${String(Math.floor((left%1)*60)).padStart(2,'0')}`; }
@@ -401,11 +443,11 @@ function tPoint(s, w){
 }
 function tPlay(s, P1, P2, r){ const p = s.server === 0 ? P1.sp : P2.sp; const w = r() < p ? s.server : 1 - s.server; tPoint(s, w); return w; }
 function genTennis(n){
-  const r = rngFor('tennis:' + n), [ai, bi] = pick2(r, PLAYERS.length), P1 = PLAYERS[ai], P2 = PLAYERS[bi];
+  const T = TOURS[rngFor('tour:' + n)() < .5 ? 0 : 1], r = rngFor('tennis:' + n), [ai, bi] = pick2(r, T.players.length), P1 = T.players[ai], P2 = T.players[bi];
   const s = tNew(r() < .5 ? 0 : 1), snaps = [tClone(s)], winners = [];
   while (!s.done){ winners.push(tPlay(s, P1, P2, r)); snaps.push(tClone(s)); }
   const start = slotStart('tennis', n), end = start + winners.length*TPT + 3000;
-  const ev = {start, end, settleAt:end, home:P1, away:P2, snaps, winners, name:`${P1.name} v ${P2.name}`};
+  const ev = {start, end, settleAt:end, home:P1, away:P2, snaps, winners, league:T.league, name:`${P1.name} v ${P2.name}`};
   // pre-match total games line from simulation
   const rr = rngFor('tennis-line:' + n), tg = [];
   for (let i=0;i<600;i++){ const x = tClone(snaps[0]); while (!x.done) tPlay(x, P1, P2, rr); tg.push(x.hist.reduce((a,h) => a + h[0] + h[1], 0)); }
@@ -590,7 +632,7 @@ function evCard(ev, t){
   }
   const nm = ev.sport === 'racing' ? ev.runners.length*2 + ' markets' : pr.markets.reduce((a,m) => a + m.sels.length, 0) + ' selections';
   return `<div class="ev ${ph === 'live' ? 'live' : ''}" data-ev="${ev.key}">
-    <div class="evh">${ICON[ev.sport]}<span>${SPORT[ev.sport].league}</span><span class="when" data-f="when"></span>${ph !== 'ft' ? `<button class="watch" data-watch="${ev.key}">WATCH</button>` : ''}</div>
+    <div class="evh">${ICON[ev.sport]}<span>${ev.league || SPORT[ev.sport].league}</span><span class="when" data-f="when"></span>${ph !== 'ft' ? `<button class="watch" data-watch="${ev.key}">WATCH</button>` : ''}</div>
     <div class="evb">${body}</div>
     ${ph !== 'ft' ? `<button class="more" data-more="${ev.key}">${expanded.has(ev.key) ? '− HIDE MARKETS' : (ev.sport === 'racing' ? '+ FULL RACE CARD · WIN, PLACE & EACH WAY' : '+ ALL MARKETS · ' + nm)}</button><div class="mkts" data-mk="${ev.key}" ${expanded.has(ev.key) ? '' : 'hidden'}></div>` : ''}
   </div>`;
@@ -1087,6 +1129,226 @@ function fbKits(ev){
   return [h, a, gk[0] || '#ffd23f', gk[1] || '#c0c0c0'];
 }
 
+/* ================= shared: smooth over jumps ================= */
+// The tennis and basketball pictures are pure functions of the clock, but some moves jump (players changing
+// ends, a new possession). tvGlide keeps an offset for each point that soaks up any jump and decays away,
+// so on screen the player runs there instead. tg[2] is the speed (px/s) above which a move counts as a jump.
+function tvGlide(key, tgs, rate){
+  const S = tvGlide, pn = performance.now(), gap = pn - (S.pt || 0), dt = Math.min(.5, gap/1000), fresh = S.key !== key || gap > 500;
+  S.pt = pn; S.key = key; if (fresh){ S.prev = []; S.off = []; }
+  const f = Math.exp(-rate*dt);
+  return tgs.map((tg, k) => {
+    const pv = S.prev[k], o = S.off[k] || [0, 0];
+    let ox = o[0]*f, oy = o[1]*f;
+    if (pv && !fresh){ const jx = tg[0] - pv[0], jy = tg[1] - pv[1]; if (Math.hypot(jx, jy) > Math.max(20, (tg[2] || 1600)*dt)){ ox -= jx; oy -= jy; } }
+    S.prev[k] = tg; S.off[k] = [ox, oy];
+    return [tg[0] + ox, tg[1] + oy];
+  });
+}
+const tvSm = x => { x = Math.max(0, Math.min(1, x)); return x*x*(3 - 2*x); };
+const tvL = (p, q, k) => [p[0] + (q[0] - p[0])*k, p[1] + (q[1] - p[1])*k];
+
+/* ================= tennis: the pictures ================= */
+// Point k is played during [k*TPT, (k+1)*TPT) and genTennis() already knows who wins it. Here each point
+// gets a rally from its own seed: the serve, the returns, and an ending (ace, winner, net, long, wide,
+// double fault) hit by the right player, so the last shot ends as the score changes.
+const TN_C = ['#ff4d6d', '#f4f4f4'];
+function tnPoint(ev, k){
+  ev._tp = ev._tp || [];
+  if (ev._tp[k]) return ev._tp[k];
+  const r = rngFor('tpt:' + ev.n + ':' + k), rnd = (a, b) => a + r()*(b - a);
+  const s0 = ev.snaps[k], s1 = ev.snaps[k + 1], w = ev.winners[k], srv = s0.server, rcv = 1 - srv;
+  const games = s0.hist.reduce((a, h) => a + h[0] + h[1], 0) + s0.games[0] + s0.games[1];
+  const leftP = Math.floor((games + 1)/2) % 2;                     // change ends after the odd games
+  const sg = p => p === leftP ? -1 : 1;
+  const deuce = (s0.pts[0] + s0.pts[1]) % 2 === 0;
+  let end = r() < .55 ? 'winner' : 'error';
+  const lastHitter = end === 'winner' ? w : 1 - w;
+  let n = lastHitter === srv ? (r() < .22 ? 1 : 3 + 2*Math.floor(r()*3)) : 2 + 2*Math.floor(r()*3);
+  if (n === 1 && end === 'error' && r() < .6) n = 3;
+  const hitter = i => i % 2 ? rcv : srv;
+  const sS = sg(srv), sR = sg(rcv);
+  const srvPos = [500 + sS*412, 205 + (deuce ? 1 : -1)*58*(sS < 0 ? 1 : -1)];
+  const rcvPos = [500 + sR*400, 205 - (srvPos[1] - 205)*1.5];
+  const c = [srvPos], b = [];
+  for (let i = 1; i < n; i++){ const p = hitter(i); c.push([500 + sg(p)*rnd(370, 440), i === 1 ? rcvPos[1] + rnd(-30, 30) : rnd(95, 315)]); }
+  for (let i = 0; i < n - 1; i++){
+    if (i === 0) b.push([500 + sR*rnd(120, 200), 205 + Math.sign(rcvPos[1] - 205)*rnd(30, 115)]);
+    else b.push(tvL(c[i], c[i + 1], rnd(.68, .78)));
+  }
+  // the last shot
+  const H = hitter(n - 1), O = 1 - H, sO = sg(O), from = c[n - 1], oPos = n > 1 ? c[n - 2] : rcvPos;
+  let kind, B, E;
+  if (end === 'winner'){
+    kind = n === 1 ? 'ace' : n === 2 ? 'ret' : 'win';
+    B = n === 1 ? [500 + sO*rnd(150, 205), 205 + Math.sign(rcvPos[1] - 205)*rnd(25, 120)] : [500 + sO*rnd(200, 360), oPos[1] > 205 ? rnd(90, 150) : rnd(260, 320)];
+    E = [B[0] + (B[0] - from[0])*.5, B[1] + (B[1] - from[1])*.5];
+  } else if (n === 1){ kind = 'df'; E = [500 - sS*3, 205 + (rcvPos[1] - 205)*.4]; }
+  else if (r() < .45){ kind = 'net'; E = [500 - sg(H)*3, tvL(from, oPos, .5)[1]]; }
+  else if (r() < .55){ kind = 'long'; B = [500 + sO*rnd(405, 440), rnd(110, 300)]; E = tvL(from, B, 1.25); }
+  else { kind = 'wide'; B = [500 + sO*rnd(150, 330), r() < .5 ? rnd(55, 72) : rnd(338, 355)]; E = tvL(from, B, 1.2); }
+  const D = Math.min(.2, .74/n), h = Array.from({length: n}, (_, i) => .07 + i*D), uEnd = h[n - 1] + D;
+  // where each player is, as keyframes [u, x, y]
+  const kf = [[[0, ...srvPos]], [[0, ...rcvPos]]];
+  if (srv === 1){ kf.reverse(); }
+  for (let i = 1; i < n; i++) kf[hitter(i)].push([h[i], ...c[i]]);
+  kf[H].push([Math.min(1, uEnd + .12), 500 + sg(H)*395, 205]);
+  if (kind === 'net' || kind === 'long' || kind === 'wide' || kind === 'df') kf[O].push([uEnd, 500 + sO*395, 205]);
+  else { const last = kf[O][kf[O].length - 1]; kf[O].push([uEnd - .02, ...tvL([last[1], last[2]], B, .55)]); }
+  // the call
+  const nm = p => (p ? ev.away : ev.home).name.split(' ').pop();
+  const desc = {ace: `ACE! ${nm(srv)}`, df: `Double fault · ${nm(srv)}`, ret: `Return winner · ${nm(w)}`, win: `Winner! ${nm(w)}`,
+    net: `Into the net · ${nm(H)}`, long: `Long · ${nm(H)}`, wide: `Wide · ${nm(H)}`}[kind];
+  let call;
+  if (s1.done) call = `GAME, SET AND MATCH ${nm(w).toUpperCase()}`;
+  else if (s1.hist.length > s0.hist.length) call = `Set ${nm(w)}`;
+  else if (s1.games[0] + s1.games[1] !== s0.games[0] + s0.games[1]) call = `Game ${nm(w)}`;
+  else if (s1.tb) call = `${s1.pts[s1.server]}-${s1.pts[1 - s1.server]}`;
+  else { const pt = tennisPts(s1); call = pt[0] === '40' && pt[1] === '40' ? 'Deuce' : pt[0] === 'AD' ? `Advantage ${nm(0)}` : pt[1] === 'AD' ? `Advantage ${nm(1)}` : `${pt[s1.server]}-${pt[1 - s1.server]}`; }
+  return ev._tp[k] = {n, c, b, B, E, h, D, uEnd, kind, kf, leftP, srv, desc, txt: `${desc} · ${call}`, rally: n};
+}
+function tnKf(list, u){
+  if (u <= list[0][0]) return [list[0][1], list[0][2]];
+  for (let i = 1; i < list.length; i++) if (u < list[i][0]){ const a = list[i - 1], z = list[i]; return tvL([a[1], a[2]], [z[1], z[2]], tvSm((u - a[0])/(z[0] - a[0]))); }
+  const l = list[list.length - 1]; return [l[1], l[2]];
+}
+function tnScene(ev, t){
+  const e = t - ev.start, N = ev.winners.length;
+  if (e < 0){ const p = tnPoint(ev, 0); return {pl: [tnKf(p.kf[0], 0), tnKf(p.kf[1], 0)], ball: [...p.c[0]], h: 0, cap: ''}; }
+  if (e >= N*TPT){ const fin = Math.min(1, (e - N*TPT)/1500); return {pl: [[480, 205], [520, 205]].map((q, i) => tvL([500 + (i ? 1 : -1)*395, 205], q, tvSm(fin))), ball: [500, 240], h: 0, cap: tnPoint(ev, N - 1).txt, hide: true}; }
+  const k = Math.floor(e/TPT), u = (e - k*TPT)/TPT, p = tnPoint(ev, k);
+  const pl = [tnKf(p.kf[0], u), tnKf(p.kf[1], u)];
+  let ball, h;
+  if (u < p.h[0]){ ball = [p.c[0][0], p.c[0][1]]; h = 15 + 45*Math.sin(Math.PI*u/p.h[0]); }
+  else {
+    const i = Math.min(p.n - 1, Math.floor((u - p.h[0])/p.D)), q = Math.min(1, (u - p.h[i])/p.D);
+    const last = i === p.n - 1, from = p.c[i];
+    if (!last){
+      const bb = p.b[i], to = p.c[i + 1];
+      if (q < .65){ const s = q/.65; ball = tvL(from, bb, s); h = 22*(1 - s) + (i ? 55 : 35)*4*s*(1 - s); }
+      else { const s = (q - .65)/.35; ball = tvL(bb, to, s); h = 22*s + 28*4*s*(1 - s); }
+    } else if (p.kind === 'net' || p.kind === 'df'){
+      ball = tvL(from, p.E, q); h = q < 1 ? 22 - 12*q + 20*4*q*(1 - q) : 0;
+      if (u > p.uEnd){ const s = Math.min(1, (u - p.uEnd)/.08); h = 10*(1 - s); ball = [p.E[0] - Math.sign(p.E[0] - from[0])*14*s, p.E[1]]; }
+    } else {
+      const s1 = Math.min(1, q/.62), s2 = Math.min(1, Math.max(0, (u - p.h[i] - .62*p.D)/(p.D*.9)));
+      if (q < .62){ ball = tvL(from, p.B, s1); h = 22*(1 - s1) + 45*4*s1*(1 - s1); }
+      else { ball = tvL(p.B, p.E, s2); h = 30*4*s2*(1 - s2); }
+    }
+  }
+  const cap = u >= p.uEnd ? p.desc : (k > 0 && u < .5 ? tnPoint(ev, k - 1).txt : '');   // the score is called once the scoreboard has changed
+  return {pl, ball, h, cap, out: u >= p.uEnd && p.kind !== 'net' && p.kind !== 'df' && p.kind !== 'ace' && p.kind !== 'win' && p.kind !== 'ret' ? p.B : null};
+}
+
+/* ================= basketball: the pictures ================= */
+// Each game minute (BMIN ms) holds four possessions, home and away in turn, two each. A side's points
+// for the minute (from ev.cum) are split between its two possessions, so the scoreboard ticks as each
+// basket drops (basketState counts them) and still matches ev.cum at every whole minute.
+const BK_H = [918, 205], BK_SCORE = .85;
+const BK_OFF = [[655,205],[725,95],[725,315],[880,40],[835,255]];
+const BK_3 = [[650,205],[712,82],[712,328],[905,30]];
+function bkPlay(ev){
+  if (ev._bp) return ev._bp;
+  const r = rngFor('bplay:' + ev.n), P = [];
+  const split = T => { const c = []; for (let a = 0; a <= 3; a++) if (T - a >= 0 && T - a <= 3) c.push([a, T - a, a === 1 || T - a === 1 ? .35 : 1]);
+    let x = r()*c.reduce((s, q) => s + q[2], 0); for (const q of c){ x -= q[2]; if (x <= 0) return q; } return c[c.length - 1]; };
+  for (let m = 0; m < ev.mins; m++){
+    const h = split(ev.cum[m + 1][0] - ev.cum[m][0]), a = split(ev.cum[m + 1][1] - ev.cum[m][1]);
+    [h[0], a[0], h[1], a[1]].forEach((pts, j) => {
+      const x = r();
+      const kind = pts === 3 ? 'three' : pts === 2 ? (x < .28 ? 'dunk' : x < .55 ? 'layup' : 'jumper') : pts === 1 ? 'ft' : (x < .25 ? 'steal' : x < .6 ? 'miss3' : 'miss2');
+      const pool = kind === 'three' || kind === 'miss3' ? [0,1,2,3] : kind === 'dunk' || kind === 'layup' ? [0,1,2,4] : [1,2,3,4];
+      P.push({m, j, side: j % 2, pts, kind, sh: pool[Math.floor(r()*pool.length)], jit: [0,1,2,3,4].map(() => (r() - .5)*36), reb: r() < .5 ? 4 : 3, stl: Math.floor(r()*3)});
+    });
+  }
+  const fg = [[0,0],[0,0]], tp = [[0,0],[0,0]];
+  for (const p of P){
+    p.fg = fg.map(x => [...x]); p.tp = tp.map(x => [...x]);
+    if (p.kind !== 'ft' && p.kind !== 'steal'){ fg[p.side][1]++; if (p.pts) fg[p.side][0]++; if (p.kind === 'three' || p.kind === 'miss3'){ tp[p.side][1]++; if (p.pts) tp[p.side][0]++; } }
+  }
+  return ev._bp = P;
+}
+function bkNums(team){ const r = rngFor('bnum:' + team.name), s = new Set(); while (s.size < 5) s.add(Math.floor(r()*55)); return [...s]; }
+function bkScene(ev, t){
+  const e = (t - ev.start)/BMIN, P = bkPlay(ev);
+  if (e < 0 || e >= ev.mins){                 // tip-off line-up, or both teams at their benches at the end
+    const fin = e >= ev.mins;
+    const pl = [];
+    for (let s = 0; s < 2; s++) for (let i = 0; i < 5; i++){
+      const d = s ? 1 : -1;
+      pl.push(fin ? [500 + d*(120 + i*55), 395] : [500 + d*(i ? 150 + (i % 2)*40 : 18), i ? 205 + [0, -90, 90, -150, 150][i] : 205]);
+    }
+    return {pl, ball: [500, 205], h: fin ? 0 : 40, cap: '', poss: null};
+  }
+  const m = Math.floor(e), u4 = (e - m)*4, j = Math.min(3, Math.floor(u4)), u = u4 - j, p = P[m*4 + j];
+  const d = (p.side === 0) === (m < 24) ? 1 : -1, X = q => [d > 0 ? q[0] : 1000 - q[0], q[1]];
+  const k = tvSm(u/.3), H = BK_H;
+  let off = BK_OFF.map((s, i) => tvL([s[0] - 430, s[1] + p.jit[i]*.5], [s[0], s[1] + p.jit[i]], k));
+  off[0] = tvL([120, 205 + p.jit[0]], [BK_OFF[0][0], BK_OFF[0][1] + p.jit[0]], tvSm(u/.32));
+  let ball, h = 0, holder = 0;
+  const dribble = i => { ball = [off[i][0] + 7, off[i][1] + 5]; h = Math.abs(Math.sin(u*44))*9; };
+  if (p.kind === 'ft'){
+    const ftk = tvSm(u/.35), lane = [[780,205],[835,130],[835,280],[650,140],[650,270]];
+    const order = [p.sh, ...[0,1,2,3,4].filter(i => i !== p.sh)];
+    order.forEach((i, z) => off[i] = tvL(off[i], lane[z], ftk));
+  }
+  // where the shooter goes
+  let shotFrom = null, arc = 70;
+  if (p.kind === 'three' || p.kind === 'miss3'){ off[p.sh] = tvL(off[p.sh], [BK_3[p.sh][0], BK_3[p.sh][1] + p.jit[p.sh]*.3], tvSm((u - .3)/.18)); arc = 95; }
+  else if (p.kind === 'jumper' || p.kind === 'miss2'){ off[p.sh] = tvL(off[p.sh], tvL(BK_OFF[p.sh], H, .38), tvSm((u - .3)/.2)); }
+  else if (p.kind === 'layup' || p.kind === 'dunk'){ off[p.sh] = tvL(off[p.sh], [p.kind === 'dunk' ? 900 : 878, 205 + p.jit[p.sh]*.4], tvSm((u - .42)/(p.kind === 'dunk' ? .36 : .2))); arc = 28; }
+  let def = off.map((q, i) => { const g = tvL(q, H, .3); return [g[0], g[1] + 13]; });
+  if (p.kind === 'ft'){ const lane = [[700,205],[875,130],[875,280],[690,300],[690,110]]; def = def.map((q, i) => tvL(q, lane[i], tvSm(u/.35))); }
+  const passer = 0, sh = p.sh;
+  let cap = '';
+  if (p.kind === 'steal'){
+    const tgt = 1 + p.stl, ip = tvL(off[passer], off[tgt], .55);
+    if (u < .32) dribble(passer);
+    else if (u < .45){ const q = (u - .32)/.13; def[tgt] = tvL(def[tgt], ip, tvSm(q)); ball = tvL(off[passer], ip, q); h = 14*4*q*(1 - q) + 8; }
+    else { const q = (u - .45)/.55; def[tgt] = tvL(ip, [ip[0] - 260, ip[1]], q); off[tgt] = tvL(off[tgt], [def[tgt][0] - 20, def[tgt][1] + 18], tvSm(q*3)); holder = -1; ball = [def[tgt][0] - 7, def[tgt][1] + 5]; h = Math.abs(Math.sin(u*44))*9; }
+  } else {
+    const rel = p.kind === 'dunk' ? .74 : .6;
+    if (u < .32 || ((sh === passer || p.kind === 'ft') && u < rel)) dribble(p.kind === 'ft' && u > .2 ? sh : passer);
+    else if (sh !== passer && p.kind !== 'ft' && u < .45){ const q = (u - .32)/.13; ball = tvL(off[passer], off[sh], q); h = 16*4*q*(1 - q) + 8; }
+    else if (u < rel) dribble(sh);
+    else if (u < BK_SCORE){
+      const from = shotFrom = [off[sh][0] + 6, off[sh][1]], q = (u - rel)/(BK_SCORE - rel);
+      ball = tvL(from, H, q); h = 20 + 10*q + arc*4*q*(1 - q);
+      if (p.kind === 'dunk'){ ball = tvL(from, H, tvSm(q)); h = 32; }
+    } else if (p.pts){ const q = Math.min(1, (u - BK_SCORE)/.1); ball = [H[0] - 3, H[1] + 8*q]; h = 30*(1 - q); }
+    else {
+      const R = [H[0] - 75, 205 + p.jit[4]*2.2], q = Math.min(1, (u - BK_SCORE)/.13);
+      ball = tvL(H, R, q); h = 30 + 25*4*q*(1 - q) - 18*q;
+      def[p.reb] = tvL(def[p.reb], R, tvSm((u - .78)/.2));
+      if (q >= 1){ ball = [def[p.reb][0] - 6, def[p.reb][1] + 4]; h = 14; }
+    }
+  }
+  if (p.kind === 'dunk' && u >= .74 && u < .9) off[sh] = [H[0] - 16, H[1] + 4];
+  const pl = Array(10);
+  for (let i = 0; i < 5; i++){ pl[p.side*5 + i] = X(off[i]); pl[(1 - p.side)*5 + i] = X(def[i]); }
+  return {pl, ball: X(ball), h, p, u, d};
+}
+function bkCaption(ev, sc){
+  if (!sc.p) return '';
+  const P = bkPlay(ev), idx = sc.p.m*4 + sc.p.j;
+  const txt = q => {
+    const nm = (q.side ? ev.away : ev.home).name, ot = (q.side ? ev.home : ev.away).name, no = bkNums(q.side ? ev.away : ev.home)[q.sh];
+    return {three: `THREE! #${no} · ${nm} +3`, dunk: `SLAM DUNK! #${no} · ${nm}`, layup: `Layup · #${no} ${nm} +2`, jumper: `Jump shot · #${no} ${nm} +2`,
+      ft: `Free throw, 1 of 2 · #${no} ${nm} +1`, miss3: `Three missed · rebound ${ot}`, miss2: `Shot missed · rebound ${ot}`, steal: `Steal! ${ot}`}[q.kind];
+  };
+  const at = sc.p.kind === 'steal' ? .45 : BK_SCORE;
+  if (sc.u >= at) return txt(sc.p);
+  return idx > 0 && sc.u < .55 ? txt(P[idx - 1]) : '';
+}
+function bkStats(ev, sc){
+  const P = bkPlay(ev);
+  let p = sc.p, fg, tp;
+  if (!p){ if ((sc.e || 0) <= 0) return null; const l = P[P.length - 1]; fg = l.fg.map(x => [...x]); tp = l.tp.map(x => [...x]); p = l; }
+  else { fg = p.fg.map(x => [...x]); tp = p.tp.map(x => [...x]); }
+  if (!sc.p || sc.u >= BK_SCORE){ if (p.kind !== 'ft' && p.kind !== 'steal'){ fg[p.side][1]++; if (p.pts) fg[p.side][0]++; if (p.kind === 'three' || p.kind === 'miss3'){ tp[p.side][1]++; if (p.pts) tp[p.side][0]++; } } }
+  return {fg, tp};
+}
+
 /* ================= big screen ================= */
 let tvKey = null, tvSport = null, tvBuilt = '', goalUntil = 0, lastGoals = -1;
 function pickTV(evs, t){
@@ -1128,24 +1390,39 @@ function buildTV(ev, t){
       <div class="sbd" id="tvPre" style="inset:0;display:none;place-items:center;background:rgba(0,0,0,.55);text-align:center"></div>
       <div id="tvGoal"></div>`;
   } else if (ev.sport === 'basket'){
+    const kits = fbKits(ev);
     sc.innerHTML = `<svg viewBox="0 0 1000 410" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%">
       <defs><linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#c88a4a"/><stop offset=".5" stop-color="#e0a868"/><stop offset="1" stop-color="#c88a4a"/></linearGradient></defs>
       <rect width="1000" height="410" fill="url(#wood)"/>${Array.from({length:20},(_,i) => `<line x1="${i*50}" y1="0" x2="${i*50}" y2="410" stroke="rgba(120,70,20,.18)"/>`).join('')}
+      <rect x="30" y="140" width="180" height="130" fill="${kits[0]}" opacity=".35"/><rect x="790" y="140" width="180" height="130" fill="${kits[1]}" opacity=".35"/>
       <g fill="none" stroke="#fff" stroke-width="3"><rect x="30" y="20" width="940" height="370"/><line x1="500" y1="20" x2="500" y2="390"/><circle cx="500" cy="205" r="60"/>
-      <rect x="30" y="140" width="180" height="130" fill="rgba(200,16,46,.35)"/><rect x="790" y="140" width="180" height="130" fill="rgba(31,79,191,.35)"/>
-      <path d="M30 50 A 230 230 0 0 1 30 360"/><path d="M970 50 A 230 230 0 0 0 970 360" transform="translate(0 0)"/></g>
-      <g transform="translate(500 205)" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="2"><circle r="20"/></g></svg>` + chan('VELVET SPORTS 2 · BASKETBALL') + `
-      <div class="sbd" style="left:50%;top:50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:center;padding:16px 26px;border-radius:16px;background:rgba(5,8,15,.82);box-shadow:0 10px 30px rgba(0,0,0,.6);min-width:62%">
-        <div style="text-align:center"><div style="font:600 14px Oswald;letter-spacing:.12em;color:${ev.away.color === '#111111' ? '#ccc' : ev.away.color}">${esc(ev.away.name.toUpperCase())}</div><div id="tvA" style="font:700 64px Oswald;color:#ff9a3a;text-shadow:0 0 14px rgba(255,140,40,.6)">0</div></div>
-        <div style="text-align:center"><div id="tvClock" style="font:700 22px Oswald;color:#2bff88"></div><div id="tvQ" style="font:500 12px Inter;color:#8a9ab5;margin-top:4px"></div></div>
-        <div style="text-align:center"><div style="font:600 14px Oswald;letter-spacing:.12em;color:${ev.home.color === '#111111' ? '#ccc' : ev.home.color}">${esc(ev.home.name.toUpperCase())}</div><div id="tvH" style="font:700 64px Oswald;color:#ff9a3a;text-shadow:0 0 14px rgba(255,140,40,.6)">0</div></div>
-      </div><div class="sbd" id="tvPre" style="inset:0;display:none;place-items:center;background:rgba(0,0,0,.6);text-align:center"></div>`;
+      <rect x="30" y="140" width="180" height="130"/><rect x="790" y="140" width="180" height="130"/><circle cx="210" cy="205" r="62"/><circle cx="790" cy="205" r="62"/>
+      <path d="M30 42 H172 A237 176 0 0 1 172 368 H30"/><path d="M970 42 H828 A237 176 0 0 0 828 368 H970"/></g>
+      <g stroke="#fff" stroke-width="6"><line x1="60" y1="178" x2="60" y2="232"/><line x1="940" y1="178" x2="940" y2="232"/></g>
+      <g fill="none" stroke="#ff6a00" stroke-width="4"><circle cx="82" cy="205" r="11"/><circle cx="918" cy="205" r="11"/></g>
+      <g id="bkPl"></g><ellipse id="bkSh" rx="9" ry="4" fill="rgba(0,0,0,.35)"/>
+      <g id="bkBall"><circle r="9" fill="#f07a20" stroke="#5a2a00" stroke-width="1.6"/><path d="M-9 0 H9 M0 -9 V9" stroke="#5a2a00" stroke-width="1.2"/></g></svg>` + chan('VELVET SPORTS 2 · BASKETBALL') + `
+      <div class="sbd" style="left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:stretch;border-radius:8px;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.6)">
+        <div style="padding:6px 12px;background:${kits[1]};font:700 18px Oswald;text-shadow:0 1px 2px #000;display:grid;place-items:center">${ev.away.short}</div>
+        <div id="tvA" style="padding:6px 12px;min-width:48px;text-align:center;background:#0a0f18;font:700 24px Oswald;color:#ff9a3a">0</div>
+        <div style="padding:5px 12px;background:#05080f;text-align:center"><div id="tvClock" style="font:700 16px Oswald;color:#2bff88"></div><div id="tvQ" style="font:600 9px Inter;letter-spacing:.12em;color:#8a9ab5"></div></div>
+        <div id="tvH" style="padding:6px 12px;min-width:48px;text-align:center;background:#0a0f18;font:700 24px Oswald;color:#ff9a3a">0</div>
+        <div style="padding:6px 12px;background:${kits[0]};font:700 18px Oswald;text-shadow:0 1px 2px #000;display:grid;place-items:center">${ev.home.short}</div></div>
+      <div class="sbd" id="tvCap" style="left:50%;top:70px;transform:translateX(-50%);font:700 14px Oswald;letter-spacing:.05em;background:rgba(0,0,0,.6);padding:5px 14px;border-radius:8px;white-space:nowrap;display:none"></div>
+      <div class="sbd" id="tvStats" style="right:18px;bottom:14px;font:500 12px Inter;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:8px;text-align:right;line-height:1.5;display:none"></div>
+      <div class="sbd" id="tvPre" style="inset:0;display:none;place-items:center;background:rgba(0,0,0,.6);text-align:center"></div>`;
+    const nums = [bkNums(ev.home), bkNums(ev.away)];
+    $('#bkPl').innerHTML = [0, 1].map(sd => nums[sd].map(n => { const c = kits[sd], tc = fbLum(c) > 140 ? '#111' : '#fff';
+      return `<g><circle r="12" fill="${c}" stroke="rgba(0,0,0,.6)" stroke-width="2"/><text y="4" text-anchor="middle" font-family="Oswald" font-weight="700" font-size="11" fill="${tc}">${n}</text></g>`; }).join('')).join('');
   } else if (ev.sport === 'tennis'){
     sc.innerHTML = `<svg viewBox="0 0 1000 410" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%">
       <rect width="1000" height="410" fill="#3a7a5a"/><rect x="110" y="40" width="780" height="330" fill="#2a5aa8"/>
       <g fill="none" stroke="#fff" stroke-width="3"><rect x="110" y="40" width="780" height="330"/><line x1="110" y1="80" x2="890" y2="80"/><line x1="110" y1="330" x2="890" y2="330"/><line x1="290" y1="80" x2="290" y2="330"/><line x1="710" y1="80" x2="710" y2="330"/><line x1="290" y1="205" x2="710" y2="205"/></g>
       <line x1="500" y1="30" x2="500" y2="380" stroke="#eee" stroke-width="6"/><line x1="500" y1="30" x2="500" y2="380" stroke="#333" stroke-width="2" stroke-dasharray="4 4"/>
-      <circle id="tBall" r="8" fill="#d8ff3a" stroke="#6a7a10" stroke-width="2" cx="300" cy="200"/></svg>` + chan('VELVET SPORTS 3 · TENNIS') + `
+      <ellipse id="tOut" rx="10" ry="5" fill="none" stroke="#fff" stroke-width="2" style="display:none"/>
+      ${[0, 1].map(i => `<g id="tP${i}"><ellipse rx="13" ry="5" cy="12" fill="rgba(0,0,0,.3)"/><line x1="8" y1="2" x2="17" y2="-6" stroke="#222" stroke-width="3"/><ellipse cx="21" cy="-10" rx="6" ry="8" fill="none" stroke="#222" stroke-width="2.5"/><circle r="11" fill="${TN_C[i]}" stroke="#111" stroke-width="2"/><text y="-17" text-anchor="middle" font-family="Oswald" font-weight="700" font-size="14" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">${esc((i ? ev.away : ev.home).name.split(' ').pop().toUpperCase())}</text></g>`).join('')}
+      <ellipse id="tSh" rx="7" ry="3.5" fill="rgba(0,0,0,.35)"/><circle id="tBall" r="7" fill="#d8ff3a" stroke="#6a7a10" stroke-width="2"/></svg>` + chan('VELVET SPORTS 3 · TENNIS') + `
+      <div class="sbd" id="tvCap" style="left:50%;top:16px;transform:translateX(-50%);font:700 15px Oswald;letter-spacing:.05em;background:rgba(0,0,0,.65);padding:5px 14px;border-radius:8px;white-space:nowrap;display:none"></div>
       <div class="sbd" id="tvTS" style="left:18px;bottom:16px;border-radius:10px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.6)"></div>
       <div class="sbd" id="tvPre" style="inset:0;display:none;place-items:center;background:rgba(0,0,0,.6);text-align:center"></div>`;
   } else {
@@ -1183,6 +1460,26 @@ function horseSVG(x){
     <circle cx="64" cy="5" r="5" fill="${x.c2}"/><path d="M62 18 L76 24" stroke="${x.c1}" stroke-width="4" stroke-linecap="round"/>
   </g></svg>`;
 }
+function tvScores(ev, t){
+  const s = STATE[ev.sport](ev, t), ph = phaseOf(ev, t);
+  if (ev.sport === 'soccer'){
+    $('#tvScore').textContent = `${s.sc[0]} – ${s.sc[1]}`; $('#tvClock').textContent = s.clock || 'KO';
+    const g = ev.goals.filter(x => x.m <= Math.floor(s.m) && ph !== 'pre');
+    $('#tvFeed').innerHTML = g.length ? g.map(x => `⚽ ${x.m}' <b>${esc((x.s ? ev.away : ev.home).name)}</b>`).join('<br>') : (ph === 'live' ? 'No goals yet' : '');
+    if (lastGoals >= 0 && g.length > lastGoals){ goalUntil = t + 3500; sfx.goal(); }
+    lastGoals = g.length;
+    $('#tvGoal').innerHTML = t < goalUntil ? `<div class="goalflash">GOAL!</div>` : '';
+  } else if (ev.sport === 'basket'){
+    $('#tvH').textContent = s.sc[0]; $('#tvA').textContent = s.sc[1]; $('#tvClock').textContent = s.clock || 'TIP-OFF';
+    $('#tvQ').textContent = ph === 'live' ? (s.m >= 48 ? 'OVERTIME' : ['1ST','2ND','3RD','4TH'][Math.floor(s.m/12)] + ' QUARTER') : ph === 'ft' ? 'FINAL' : '';
+  } else if (ev.sport === 'tennis'){
+    const sn = s.snap, pts = tennisPts(sn);
+    $('#tvTS').innerHTML = [0,1].map(i => `<div style="display:flex;align-items:center;background:${i ? '#101828' : '#162236'};font:600 16px Oswald">
+      <div style="width:190px;padding:7px 10px;display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:50%;background:${ph === 'live' && sn.server === i ? '#d8ff3a' : 'transparent'}"></span><span style="width:10px;height:10px;border-radius:2px;background:${TN_C[i]}"></span>${esc((i ? ev.away : ev.home).name)}</div>
+      ${sn.hist.map(h => `<div style="width:30px;text-align:center;color:${h[i] > h[1-i] ? '#fff' : '#8a9ab5'}">${h[i]}</div>`).join('')}
+      ${ph === 'live' ? `<div style="width:30px;text-align:center">${sn.games[i]}</div><div style="width:44px;text-align:center;background:#2bff88;color:#032312">${pts[i]}</div>` : ''}</div>`).join('');
+  }
+}
 function updateTV(evs, t){
   const ev = pickTV(evs, t);
   if (!ev){ $('#screen').innerHTML = '<div class="nobets">No events scheduled.</div>'; return; }
@@ -1198,23 +1495,8 @@ function updateTV(evs, t){
       pre.innerHTML = `<div><div style="font:700 13px Inter;letter-spacing:.3em;color:#8a9ab5">${ev.sport === 'racing' ? 'NEXT RACE · ' + ev.dist : 'COMING UP'}</div><div style="font:700 34px Oswald;margin:8px 0">${title}</div><div style="font:700 46px Oswald;color:#2bff88">${mmss(ev.start - t)}</div><div style="font:500 13px Inter;color:#8a9ab5">${ev.sport === 'racing' ? 'Betting closes at the off' : 'Pre-match and live markets open'}</div></div>`;
     } else pre.style.display = 'none';
   }
-  if (ev.sport === 'soccer'){
-    $('#tvScore').textContent = `${s.sc[0]} – ${s.sc[1]}`; $('#tvClock').textContent = s.clock || 'KO';
-    const g = ev.goals.filter(x => x.m <= Math.floor(s.m) && ph !== 'pre');
-    $('#tvFeed').innerHTML = g.length ? g.map(x => `⚽ ${x.m}' <b>${esc((x.s ? ev.away : ev.home).name)}</b>`).join('<br>') : (ph === 'live' ? 'No goals yet' : '');
-    if (lastGoals >= 0 && g.length > lastGoals){ goalUntil = t + 3500; sfx.goal(); }
-    lastGoals = g.length;
-    $('#tvGoal').innerHTML = t < goalUntil ? `<div class="goalflash">GOAL!</div>` : '';
-  } else if (ev.sport === 'basket'){
-    $('#tvH').textContent = s.sc[0]; $('#tvA').textContent = s.sc[1]; $('#tvClock').textContent = s.clock || 'TIP-OFF';
-    $('#tvQ').textContent = ph === 'live' ? (s.m >= 48 ? 'OVERTIME' : ['1ST','2ND','3RD','4TH'][Math.floor(s.m/12)] + ' QUARTER') : ph === 'ft' ? 'FINAL' : '';
-  } else if (ev.sport === 'tennis'){
-    const sn = s.snap, pts = tennisPts(sn);
-    $('#tvTS').innerHTML = [0,1].map(i => `<div style="display:flex;align-items:center;background:${i ? '#101828' : '#162236'};font:600 16px Oswald">
-      <div style="width:190px;padding:7px 10px;display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:50%;background:${ph === 'live' && sn.server === i ? '#d8ff3a' : 'transparent'}"></span>${esc((i ? ev.away : ev.home).name)}</div>
-      ${sn.hist.map(h => `<div style="width:30px;text-align:center;color:${h[i] > h[1-i] ? '#fff' : '#8a9ab5'}">${h[i]}</div>`).join('')}
-      ${ph === 'live' ? `<div style="width:30px;text-align:center">${sn.games[i]}</div><div style="width:44px;text-align:center;background:#2bff88;color:#032312">${pts[i]}</div>` : ''}</div>`).join('');
-  } else {
+  if (ev.sport !== 'racing') tvScores(ev, t);
+  else {
     if (ph === 'ft'){
       $('#tvComm').textContent = `RESULT: 1st ${ev.runners[ev.order[0]].name} · 2nd ${ev.runners[ev.order[1]].name} · 3rd ${ev.runners[ev.order[2]].name}`;
     }
@@ -1241,7 +1523,10 @@ function animateTV(){
         h.style.left = (1 + p*81) + '%';
         h.classList.toggle('run', s.st !== 'pre' && p < 1);
       });
-    } else if (ev.sport === 'soccer'){
+    }
+    if (ev.sport !== 'racing' && t - (animateTV.st || 0) > 120){ animateTV.st = t; tvScores(ev, t); }
+    if (ev.sport === 'racing'){}
+    else if (ev.sport === 'soccer'){
       const g = document.getElementById('ballG'), pl = document.getElementById('fbPlayers');
       if (g && pl){
         const sc = fbScene(ev, t), st = soccerState(ev, t);
@@ -1274,9 +1559,32 @@ function animateTV(){
         if (se && se.dataset.k !== sh){ se.dataset.k = sh; se.innerHTML = sh; se.style.display = sh ? '' : 'none'; }
       }
     } else if (ev.sport === 'tennis'){
-      const b = document.getElementById('tBall'), s = tennisState(ev, t);
-      if (b && s.st === 'live'){ const ph = ((t - ev.start) % TPT)/TPT, dir = (Math.floor((t - ev.start)/(TPT/2)) % 2); const p = dir ? ph*2 % 1 : 1 - (ph*2 % 1);
-        b.setAttribute('cx', 180 + p*640); b.setAttribute('cy', 205 + Math.sin(p*Math.PI*3)*90 - Math.abs(Math.sin(p*Math.PI))*30); }
+      const b = document.getElementById('tBall');
+      if (b){
+        const sc = tnScene(ev, t), pp = tvGlide(ev.key, sc.pl.map(q => [q[0], q[1], 900]), 5);
+        pp.forEach((q, i) => document.getElementById('tP' + i).setAttribute('transform', `translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})`));
+        b.setAttribute('cx', sc.ball[0].toFixed(1)); b.setAttribute('cy', (sc.ball[1] - sc.h*.8).toFixed(1)); b.setAttribute('r', (7*(1 + sc.h/120)).toFixed(2));
+        b.style.display = document.getElementById('tSh').style.display = sc.hide ? 'none' : '';
+        const sh = document.getElementById('tSh'); sh.setAttribute('cx', sc.ball[0].toFixed(1)); sh.setAttribute('cy', (sc.ball[1] + 4).toFixed(1));
+        const o = document.getElementById('tOut'); if (sc.out){ o.style.display = ''; o.setAttribute('cx', sc.out[0]); o.setAttribute('cy', sc.out[1]); } else o.style.display = 'none';
+        const ce = $('#tvCap'); if (ce && ce.textContent !== sc.cap){ ce.textContent = sc.cap; ce.style.display = sc.cap ? '' : 'none'; }
+      }
+    } else if (ev.sport === 'basket'){
+      const pl = document.getElementById('bkPl');
+      if (pl){
+        const sc = bkScene(ev, t);
+        sc.e = (t - ev.start)/BMIN;
+        const pp = tvGlide(ev.key, [...sc.pl.map(q => [q[0], q[1], 1700]), [sc.ball[0], sc.ball[1], 4500]], 6);
+        const kids = pl.children; for (let k = 0; k < 10; k++) kids[k].setAttribute('transform', `translate(${pp[k][0].toFixed(1)} ${pp[k][1].toFixed(1)})`);
+        const bl = pp[10];
+        document.getElementById('bkBall').setAttribute('transform', `translate(${bl[0].toFixed(1)} ${(bl[1] - sc.h*.8).toFixed(1)}) scale(${(1 + sc.h/140).toFixed(3)})`);
+        document.getElementById('bkSh').setAttribute('transform', `translate(${bl[0].toFixed(1)} ${(bl[1] + 6).toFixed(1)})`);
+        const cap = bkCaption(ev, sc), ce = $('#tvCap'); if (ce && ce.textContent !== cap){ ce.textContent = cap; ce.style.display = cap ? '' : 'none'; }
+        const fs = bkStats(ev, sc), se = $('#tvStats');
+        const pc = x => x[1] ? Math.round(100*x[0]/x[1]) + '%' : '–';
+        const st = fs ? `<span style="color:#8a9ab5">FG</span> <b>${fs.fg[1][0]}/${fs.fg[1][1]}</b> (${pc(fs.fg[1])}) – <b>${fs.fg[0][0]}/${fs.fg[0][1]}</b> (${pc(fs.fg[0])})<br><span style="color:#8a9ab5">3PT</span> <b>${fs.tp[1][0]}/${fs.tp[1][1]}</b> – <b>${fs.tp[0][0]}/${fs.tp[0][1]}</b>` : '';
+        if (se && se.dataset.k !== st){ se.dataset.k = st; se.innerHTML = st; se.style.display = st ? '' : 'none'; }
+      }
     }
   }
   requestAnimationFrame(animateTV);
